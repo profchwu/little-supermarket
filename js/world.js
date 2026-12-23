@@ -1,0 +1,259 @@
+// 3D 賣場：場景、貨架、顧客、鏡頭、操作。數學與介面邏輯在 ui.js。
+import * as THREE from 'three';
+import { PRODUCTS, P, ZONES, byZone, HAIR, OUTFITS, HAIRC, CLOTHC, SKIN } from './data.js';
+import { S, pick, int, salePrice, saleText } from './state.js';
+import { makeAtlas, productGeo, cartGeo, makeCharacter, part, merge, textTex, G3, FONT } from './models.js';
+import { createPhysics } from './physics.js';
+const { box, cyl, sph, lathe } = G3;
+const BAY = 1.3, FW = BAY * 6, SLOTS = [[-5.3, -9.3], [5.3, -9.3], [-5.3, -4.9], [5.3, -4.9], [-5.3, -.5], [5.3, -.5]];
+const COUNTER = [{ x: -5, z: 6.6 }, { x: 5, z: 6.6 }], KITCHEN = { x: -10.2, z: 8.6 }, OFFICE = { x: 10.2, z: 8.6 };
+const FLOORS = { cream: ['#fff3da', '#f9dcb4'], floor_mint: ['#f0faf0', '#bfe5d3'], floor_wood: ['#d9a870', '#cf9a60'] };
+const WALLS = { mint: ['#bfe3d0', '#e9f6ea'], peach: ['#ffc9ab', '#fff0e2'], sky: ['#aed9ef', '#e8f6fc'] };
+const lerpA = (a, b, t) => a + (((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * t;
+
+export async function createWorld(canvas, cb, progress) {
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .1, 90);
+  scene.background = new THREE.Color('#bfe6f2');
+  const hemi = new THREE.HemisphereLight('#fffaf0', '#f0d2b0', 2.35), sun = new THREE.DirectionalLight('#fff0dc', 2.05);
+  sun.position.set(7, 15, 10); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); sun.shadow.normalBias = .03; sun.shadow.bias = -.0004; sun.shadow.radius = 4;
+  Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 40 }); scene.add(hemi, sun, sun.target);
+  progress('準備商品標籤', .35);
+  const atlas = makeAtlas(), pmat = new THREE.MeshLambertMaterial({ map: atlas, vertexColors: true }), smat = new THREE.MeshLambertMaterial({ vertexColors: true });
+  progress('啟動物理引擎', .5);
+  const phys = await createPhysics();
+  progress('佈置賣場', .75);
+
+  // ---------- 商品縮圖（介面圖示與 3D 商品是同一個模型） ----------
+  const thumbs = {};
+  {
+    const ts = new THREE.Scene(), tc = new THREE.PerspectiveCamera(24, 1, .1, 5), l = new THREE.DirectionalLight('#fff', 2.6); l.position.set(1, 2, 2); ts.add(new THREE.HemisphereLight('#fff', '#e8cfae', 2.3), l);
+    renderer.setPixelRatio(1); renderer.setSize(128, 128, false); renderer.setClearColor(0, 0); const m = new THREE.Mesh(productGeo[0], pmat); ts.add(m);
+    for (const p of PRODUCTS) { const g = productGeo[p.i]; m.geometry = g; g.computeBoundingSphere(); const b = g.boundingSphere; tc.position.set(b.center.x + b.radius * 1.5, b.center.y + b.radius * 1.4, b.radius * 4.8); tc.lookAt(b.center); renderer.render(ts, tc); thumbs[p.id] = canvas.toDataURL('image/png'); }
+  }
+
+  // ---------- 賣場 ----------
+  let store = new THREE.Group(); scene.add(store);
+  const bays = [], fixtures = [], inst = {}, blockers = [], signs = [];
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v1 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  let tagTex, tagCv;
+  const TW = 256, TH = 64;
+  function drawTags() {
+    const x = tagCv.getContext('2d');
+    for (const p of PRODUCTS) {
+      const X = p.i % 4 * TW, Y = Math.floor(p.i / 4) * TH, sale = S.sale[p.id];
+      x.fillStyle = sale ? '#f0503c' : '#fffdf5'; x.fillRect(X, Y, TW, TH); x.fillStyle = sale ? '#ffc93c' : '#ffc93c'; x.fillRect(X, Y, TW, 7);
+      x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillStyle = sale ? '#fff' : '#23423a'; x.font = `800 31px ${FONT}`; x.fillText(p.name, X + 10, Y + 37, 122);
+      x.textAlign = 'right'; x.fillStyle = sale ? '#fff' : '#d8371f'; x.font = `900 42px ${FONT}`; if (sale) { x.font = `900 27px ${FONT}`; x.fillText(`$${S.price[p.id]} ${saleText(p.id).replace(/ /g, '')}`, X + TW - 8, Y + 38, 128); } else x.fillText('$' + S.price[p.id], X + TW - 10, Y + 38);
+    }
+    tagTex.needsUpdate = true;
+  }
+  function fixture(zone, [cx, cz]) {
+    const Z = ZONES[zone], cold = zone === 'chill' || zone === 'frozen', prod = zone === 'produce', fr = cold ? '#eef6f8' : prod ? '#c98d4e' : '#fff6e2', bd = cold ? '#d3e8f0' : prod ? '#b97a3c' : '#e9c896', a = [], g = new THREE.Group(); g.position.set(cx, 0, cz);
+    const base = new THREE.Mesh(part(box(FW + .16, .22, 1.12), Z.color, { p: [cx, .11, cz] }), smat); base.receiveShadow = true; store.add(base); // 貨架暫時隱藏時，底座仍留在地上
+    a.push(part(box(FW + .1, 2, .1), cold ? '#bfe2f0' : Z.pale, { p: [0, 1.08, -.5] }), part(box(FW + .16, .1, .7), fr, { p: [0, 2.09, -.2] }));
+    for (const s of [-1, 1]) a.push(part(box(.1, 2.1, 1.05), fr, { p: [s * (FW / 2 + .04), 1.06, 0] }), part(box(.12, .5, 1.07), Z.color, { p: [s * (FW / 2 + .04), .4, 0] }));
+    const tiers = [[.32, .5], [.86, .4], [1.38, .3]];
+    tiers.forEach(([y, d]) => { a.push(part(box(FW, .05, d + .5), bd, { p: [0, y - .025, d - .5 + (d + .5) / 2 - d - 0] })); a.push(part(box(FW, .13, .03, .008), Z.color, { p: [0, y - .055, d + .01] })); });
+    for (let i = 1; i < 6; i++) a.push(part(box(.035, 1.6, .07, .01), fr, { p: [-FW / 2 + i * BAY, 1.05, -.42] }));
+    // 遮陽棚條紋
+    for (let i = 0; i < 20; i++) { const w = (FW + .16) / 20; a.push(part(box(w, .04, .5, .008), i % 2 ? '#fffaf0' : Z.color, { p: [-(FW + .16) / 2 + w * (i + .5), 2.16, .33], r: [.38, 0, 0] }), part(cyl(w / 2, w / 2, .03, 12), i % 2 ? '#fffaf0' : Z.color, { p: [-(FW + .16) / 2 + w * (i + .5), 2.06, .565], r: [Math.PI / 2, 0, 0] })); }
+    const body = new THREE.Mesh(merge(a), smat); body.castShadow = body.receiveShadow = true; g.add(body);
+    const st = textTex(768, 128, (x, w, h) => { x.fillStyle = Z.color; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 50); x.fill(); x.lineWidth = 7; x.strokeStyle = '#fffaf0'; x.stroke(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = `900 74px ${FONT}`; x.fillText(Z.name, 54, 68); x.font = `700 38px ${FONT}`; x.globalAlpha = .92; x.textAlign = 'right'; x.fillText(Z.en, w - 52, 70); });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.3, .55), new THREE.MeshBasicMaterial({ map: st, transparent: true, side: THREE.FrontSide })); sg.position.set(0, 2.54, .1); const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z = .06; g.add(sg, sb);
+    store.add(g); const fx = { x: cx, z: cz, parts: [g] }; fixtures.push(fx);
+    phys.box(cx, cz, FW / 2 + .1, .58);
+    byZone(zone).forEach((p, i) => {
+      const bx = cx - FW / 2 + BAY * (i + .5), im = new THREE.InstancedMesh(productGeo[p.i], pmat, 24); im.receiveShadow = true;
+      let k = 0;
+      for (const front of [1, 0]) for (const t of [1, 2, 0]) for (let c = 0; c < 4; c++) { const [y, d] = tiers[t]; e.set(0, (((c * 7 + t * 3 + p.i) % 5) - 2) * .045, 0); m4.compose(v1.set(bx - .465 + c * .31, y, cz + d - .13 - (1 - front) * .27), q.setFromEuler(e), one); im.setMatrixAt(k++, m4); }
+      im.computeBoundingSphere(); store.add(im); fx.parts.push(im); inst[p.id] = im;
+      const tg = tiers.map(([y, d]) => { const pg = new THREE.PlaneGeometry(.86, .2); const uv = pg.attributes.uv; for (let j = 0; j < 4; j++) uv.setXY(j, (p.i % 4 + uv.getX(j)) / 4, 1 - (Math.floor(p.i / 4) + 1 - uv.getY(j)) / 9); pg.translate(bx, y - .06, cz + d + .034); return pg; });
+      const tm = new THREE.Mesh(merge(tg), tagTex.mat); store.add(tm); fx.parts.push(tm);
+      bays.push({ id: p.id, x: bx, z: cz + 1.5, cx: bx, cz, box: new THREE.Box3(new THREE.Vector3(bx - BAY / 2, .2, cz - .5), new THREE.Vector3(bx + BAY / 2, 1.95, cz + .6)) });
+    });
+  }
+  function counter({ x, z }, n) {
+    const a = [part(box(3.2, .86, .85, .06), '#0d6b5c', { p: [0, .43, 0] }), part(box(3.34, .08, 1, .03), '#fff3d9', { p: [0, .9, 0] }), part(box(1.7, .03, .6, .01), '#33464b', { p: [-.65, .95, 0] }), part(box(3.22, .12, .87, .02), '#ffc93c', { p: [0, .16, 0] }),
+      part(box(.5, .13, .4), '#e9eef0', { p: [.95, 1, .12] }), part(box(.5, .34, .06), '#31424a', { p: [.95, 1.26, .1], r: [.25, 0, 0] }), part(box(.42, .26, .02, .008), '#8fe0c3', { p: [.95, 1.265, .14], r: [.25, 0, 0] }), part(cyl(.02, .02, .8, 8), '#cfd8da', { p: [1.5, 1.3, 0] }), part(box(.16, .22, .08), '#f0503c', { p: [.35, 1.05, -.2], r: [-.4, 0, 0] })];
+    const m = new THREE.Mesh(merge(a), smat); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; store.add(m); phys.box(x, z, 1.62, .44, 1); blockers.push(new THREE.Box3(new THREE.Vector3(x - 1.6, 0, z - .45), new THREE.Vector3(x + 1.6, .95, z + .45)));
+    sign(`${n} 號收銀台`, x + 1.5, 1.95, z, 1.3, '#f0503c');
+  }
+  function sign(t, x, y, z, w, c, two = true) { const tx = textTex(384, 112, (X, W, H) => { X.fillStyle = c; X.beginPath(); X.roundRect(4, 4, W - 8, H - 8, 40); X.fill(); X.lineWidth = 7; X.strokeStyle = '#fffaf0'; X.stroke(); X.fillStyle = '#fff'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.font = `900 56px ${FONT}`; X.fillText(t, W / 2, 59, W - 40); }); const mt = new THREE.MeshBasicMaterial({ map: tx, transparent: true }), m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 112 / 384), mt); m.position.set(x, y, z + .02); store.add(m); if (two) { const b = m.clone(); b.rotation.y = Math.PI; b.position.z = z - .02; store.add(b); signs.push(b); } signs.push(m); return m; }
+  const plant = (x, z, s = 1) => { const a = [part(lathe([[0, 0], [.2, 0], [.27, .42], [.23, .42], [.2, .36], [0, .36]]), '#f0503c', {})]; for (let i = 0; i < 11; i++) { const t = i * 2.4; a.push(part(sph(.13, 8, 6), i % 2 ? '#3f9450' : '#67b657', { p: [Math.sin(t) * .19, .68 + i * .055, Math.cos(t) * .19], s: [.6, 2.1, .3], r: [Math.cos(t) * .6, t, -Math.sin(t) * .5] })); } const m = new THREE.Mesh(merge(a), smat); m.position.set(x, 0, z); m.scale.setScalar(s); m.castShadow = true; store.add(m); phys.box(x, z, .26 * s, .26 * s); };
+
+  function build() {
+    store.traverse(o => { if (o.isMesh && !productGeo.includes(o.geometry)) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); if (o.material && o.material !== pmat && o.material !== smat) { o.material.map?.dispose(); o.material.dispose(); } });
+    scene.remove(store); store = new THREE.Group(); scene.add(store); bays.length = fixtures.length = blockers.length = signs.length = 0; phys.clear();
+    tagCv = document.createElement('canvas'); tagCv.width = TW * 4; tagCv.height = TH * 9; tagTex = new THREE.CanvasTexture(tagCv); tagTex.colorSpace = THREE.SRGBColorSpace; tagTex.anisotropy = 8; tagTex.mat = new THREE.MeshBasicMaterial({ map: tagTex });
+    const [f1, f2] = FLOORS[S.floor] || FLOORS.cream, [w1, w2] = WALLS[S.wall] || WALLS.mint, wood = S.floor === 'floor_wood';
+    const ft = textTex(256, 256, x => { if (wood) { for (let i = 0; i < 4; i++) { x.fillStyle = i % 2 ? f1 : f2; x.fillRect(0, i * 64, 256, 64); x.fillStyle = 'rgba(110,60,20,.35)'; x.fillRect(0, i * 64, 256, 2.5); x.fillRect(i % 2 ? 60 : 190, i * 64, 2.5, 64); } } else { x.fillStyle = f1; x.fillRect(0, 0, 256, 256); x.fillStyle = f2; x.fillRect(0, 0, 128, 128); x.fillRect(128, 128, 128, 128); x.strokeStyle = 'rgba(150,100,60,.16)'; x.lineWidth = 3; x.strokeRect(0, 0, 128, 128); x.strokeRect(128, 128, 128, 128); } });
+    ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(12, 10.5);
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(24, 21), new THREE.MeshLambertMaterial({ map: ft })); floor.rotation.x = -Math.PI / 2; floor.position.z = .5; floor.receiveShadow = true; store.add(floor);
+    const out = new THREE.Mesh(new THREE.PlaneGeometry(90, 90), new THREE.MeshLambertMaterial({ color: '#a8cf83' })); out.rotation.x = -Math.PI / 2; out.position.y = -.05; store.add(out);
+    const wt = textTex(512, 256, (x, w, h) => { x.fillStyle = w2; x.fillRect(0, 0, w, h); x.fillStyle = w1; for (let i = 0; i < 8; i++) x.fillRect(i * 64, 0, 32, h * .62); x.fillStyle = '#0d6b5c'; x.fillRect(0, h * .62, w, 12); x.fillStyle = '#fff8e6'; x.fillRect(0, h * .62 + 12, w, h); x.fillStyle = '#e8cda0'; x.fillRect(0, h - 18, w, 18); });
+    wt.wrapS = THREE.RepeatWrapping; const wall = (w, x, z, r) => { const t = wt.clone(); t.repeat.set(w / 7, 1); t.needsUpdate = true; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.6), new THREE.MeshLambertMaterial({ map: t })); m.position.set(x, 1.8, z); m.rotation.y = r; store.add(m); };
+    wall(24, 0, -10, 0); wall(21, -12, .5, Math.PI / 2); wall(21, 12, .5, -Math.PI / 2);
+    // 正面玻璃門與招牌（只從店內看得到）
+    const fr = [part(box(24, .5, .15), '#0d6b5c', { p: [0, 3.35, 0] }), part(box(24, .35, .15), '#0d6b5c', { p: [0, .17, 0] })]; for (let i = -6; i <= 6; i++) if (i) fr.push(part(box(.12, 3.3, .14), '#fff6e2', { p: [i * 2, 1.65, 0] }));
+    const front = new THREE.Mesh(merge(fr), smat.clone()); front.position.set(0, 0, 11); front.name = 'front'; store.add(front); store.front = front;
+    phys.box(0, -10.3, 13, .4); phys.box(0, 11.3, 13, .35); phys.box(-12.3, 0, .35, 12); phys.box(12.3, 0, .35, 12);
+    S.layout.forEach((z, i) => fixture(z, SLOTS[i])); counter(COUNTER[0], 1); counter(COUNTER[1], 2);
+    // 料理教室
+    {
+      const { x, z } = KITCHEN, a = [part(box(2.6, .85, 1, .05), '#fff3d9', { p: [0, .42, 0] }), part(box(2.7, .08, 1.08, .03), '#c98d4e', { p: [0, .88, 0] }), part(box(.9, .05, .7, .02), '#31424a', { p: [-.6, .94, 0] }), part(cyl(.27, .24, .26, 18), '#f0503c', { p: [-.6, 1.09, 0] }), part(cyl(.285, .285, .03, 18), '#fffaf0', { p: [-.6, 1.23, 0] }), part(sph(.04), '#ffc93c', { p: [-.6, 1.27, 0] }), part(box(.6, .04, .4, .015), '#e2b77c', { p: [.5, .94, .1] }), part(cyl(.045, .045, .14, 9), '#f5832a', { p: [.42, .99, .1], r: [0, .5, Math.PI / 2] }), part(sph(.08), '#ee4b32', { p: [.66, 1.02, .08] })]; for (let i = -1; i < 2; i++) a.push(part(box(.72, .5, .04, .02), '#f6d79c', { p: [i * .82, .4, -.5] }), part(sph(.03), '#0d6b5c', { p: [i * .82 + .22, .5, -.53] }));
+      const m = new THREE.Mesh(merge(a), smat); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; store.add(m); phys.box(x, z, 1.35, .55, 1); sign('我的廚房', x, 1.95, z + .3, 1.8, '#ee7f1f');
+    }
+    {
+      const { x, z } = OFFICE, a = [part(box(2.4, .07, 1, .03), '#a9672e', { p: [0, .82, 0] }), part(box(.6, .78, .9, .03), '#c98d4e', { p: [-.85, .4, 0] }), part(box(.08, .8, .9, .02), '#c98d4e', { p: [1.1, .4, 0] }), part(box(.8, .5, .05, .02), '#31424a', { p: [.1, 1.2, .1], r: [0, Math.PI, 0] }), part(cyl(.03, .1, .2, 10), '#31424a', { p: [.1, .93, .1] }), part(box(.4, .2, .3, .02), '#5fb8a0', { p: [-.8, .96, 0] }), part(cyl(.05, .045, .12, 12), '#ffc93c', { p: [.8, .92, -.2] })];
+      const m = new THREE.Mesh(merge(a), smat); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; store.add(m); phys.box(x, z, 1.25, .55, 1); sign('店長辦公桌', x, 1.95, z + .3, 1.8, '#5563cf');
+    }
+    if (S.deco.plants) [[-11.4, 5], [11.4, 5], [-1.75, 10.2], [1.75, 10.2], [-11.4, -9.4], [11.4, -9.4]].forEach(p => plant(...p, 1.1));
+    if (S.deco.deco_balloon) for (const [bx, bz] of [[-3.1, 6.6], [3.1, 6.6], [0, -9.7]]) { const a = []; ['#f0503c', '#ffc93c', '#2f93cc', '#f08cae', '#46a35a'].forEach((c, i) => { const X = Math.sin(i * 1.26) * .3, Z = Math.cos(i * 1.26) * .2, Y = 2.2 + (i % 3) * .24; a.push(part(sph(.2, 14, 10), c, { p: [X, Y, Z], s: [1, 1.18, 1] }), part(cyl(.006, .006, Y - .3, 4), '#fffaf0', { p: [X / 2, Y / 2, Z / 2], r: [0, 0, -X * .4] })); }); a.push(part(cyl(.14, .17, .14), '#5563cf', { p: [0, .07, 0] })); const m = new THREE.Mesh(merge(a), smat); m.position.set(bx, 0, bz); m.castShadow = true; store.add(m); }
+    if (S.deco.deco_garland) { const a = [], cs = ['#f0503c', '#ffc93c', '#2f93cc', '#46a35a', '#f08cae']; for (const z of [-7, -2.6, 3.4]) for (let i = 0; i < 40; i++) { const t = (i % 20) / 19 * 2 - 1, x = (i < 20 ? -6 : 6) + t * 5.6; a.push(part(new THREE.ConeGeometry(.15, .3, 3), cs[i % 5], { p: [x, 3.5 - (1 - t * t) * .5, z], r: [Math.PI, 0, 0], s: [1, 1, .15] })); } store.add(new THREE.Mesh(merge(a), smat)); }
+    drawTags(); refreshStock();
+  }
+  function refreshStock() { for (const p of PRODUCTS) if (inst[p.id]) inst[p.id].count = Math.max(0, Math.min(24, S.stock[p.id])); }
+  build();
+
+  // ---------- 選取框、地面目標 ----------
+  const frame = new THREE.Mesh(merge([part(box(BAY, .06, .06, .02), '#ffc93c', { p: [0, .92, 0] }), part(box(BAY, .06, .06, .02), '#ffc93c', { p: [0, -.72, 0] }), part(box(.06, 1.7, .06, .02), '#ffc93c', { p: [-BAY / 2, .1, 0] }), part(box(.06, 1.7, .06, .02), '#ffc93c', { p: [BAY / 2, .1, 0] })]), new THREE.MeshBasicMaterial({ vertexColors: true })); frame.visible = false; scene.add(frame);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(.24, .34, 32), new THREE.MeshBasicMaterial({ color: '#f0503c', transparent: true, opacity: .85 })); ring.rotation.x = -Math.PI / 2; ring.position.y = .02; ring.visible = false; scene.add(ring);
+  // 皮球：Rapier 動態剛體
+  const balls = ['#f0503c', '#2f93cc', '#ffc93c', '#46a35a'].map((c, i) => { const r = .24, a = []; for (let k = 0; k < 6; k++) a.push(part(new THREE.SphereGeometry(r, 5, 12, k * Math.PI / 3, Math.PI / 3), k % 2 ? '#fffaf0' : c)); const m = new THREE.Mesh(merge(a), smat); m.castShadow = true; scene.add(m); return { m, b: phys.ball(-1.2 + i * .8, .6 + i * .1, 9.2, r) }; });
+
+  // ---------- 玩家與購物車 ----------
+  const pl = { body: phys.player(0, 4), ch: null, h: Math.PI, sp: 0, path: null, push: true, stuck: 0 };
+  scene.add(pl.root = new THREE.Group());
+  function dress() { pl.ch?.dispose(); pl.root.clear(); pl.ch = makeCharacter(S.avatar, { staff: S.role !== 'customer' && !S.avatar.hat }); pl.root.add(pl.ch.g); }
+  dress();
+  const cart = { body: phys.cart(0, 3.05), g: new THREE.Group(), items: new THREE.Group() }; { const m = new THREE.Mesh(cartGeo(), smat); m.castShadow = m.receiveShadow = true; cart.g.add(m, cart.items); scene.add(cart.g); }
+  function refreshCart() { cart.items.clear(); let k = 0; for (const [id, n] of Object.entries(S.cart)) for (let i = 0; i < n && k < 18; i++, k++) { const m = new THREE.Mesh(productGeo[P[id].i], pmat); m.position.set(-.17 + (k % 3) * .17, .44 + Math.floor(k / 9) * .2, -.24 + Math.floor(k % 9 / 3) * .24); m.scale.setScalar(.72); m.rotation.y = (k * 2.1) % 1 - .5; cart.items.add(m); } }
+  const belt = new THREE.Group(); scene.add(belt);
+  function setBelt(ls) { belt.clear(); let k = 0; for (const l of ls || []) for (let i = 0; i < l.n && k < 12; i++, k++) { const m = new THREE.Mesh(productGeo[P[l.id].i], pmat); m.position.set(COUNTER[1].x - 1.38 + (k % 6) * .29, .965, COUNTER[1].z - .14 + Math.floor(k / 6) * .29); m.scale.setScalar(.78); m.rotation.y = Math.PI; belt.add(m); } }
+
+  // ---------- 路徑 ----------
+  const region = z => z < -5 ? 0 : z < -.6 ? 1 : z < 7.05 ? 2 : 3, mid = [-7, -2.7, 2.2, 8.1];
+  function route(x, z, tx, tz) { const a = region(z), b = region(tz); if (a === b) return [[tx, tz]]; const cs = Math.max(a, b) === 3 ? [0] : [0, -10.6, 10.6], c = cs.reduce((m, c) => Math.abs(x - c) + Math.abs(tx - c) < Math.abs(x - m) + Math.abs(tx - m) ? c : m); return [[x, mid[a]], [c, mid[a]], [c, mid[b]], [tx, mid[b]], [tx, tz]]; }
+
+  // ---------- NPC 顧客與排隊 ----------
+  const npcs = [], queue = [], QS = i => ({ x: COUNTER[1].x - .3 - i * 1.25, z: 5.25 });
+  const look = i => ({ gender: 'x', hair: Object.keys(HAIR)[(i * 3 + 1) % 7], hairc: HAIRC[(i * 2) % 6], skin: SKIN[(i * 2 + 1) % 5], outfit: Object.keys(OUTFITS)[(i * 2 + 1) % 5], cloth: CLOTHC[(i * 3 + 2) % 7], hat: i % 5 === 3 ? 'glasses' : i % 7 === 5 ? 'beret' : '' });
+  const basket = () => { const L = S.level, out = [], n = L === 1 ? 2 : L === 2 ? 3 : 4; let sum = 0, guard = 0; while (out.length < n && guard++ < 80) { const p = pick(PRODUCTS), c = L === 1 ? 1 : int(1, L); if (out.some(o => o.id === p.id) || (L === 1 && sum + salePrice(p.id) > 95) || sum + salePrice(p.id) * c > 940) continue; out.push({ id: p.id, n: c }); sum += salePrice(p.id) * c; } return out; };
+  for (let i = 0; i < 6; i++) { const ch = makeCharacter(look(i)); scene.add(ch.g); const b = pick(SLOTS); npcs.push({ i, ch, b: phys.npc(b[0] + int(-3, 3), b[1] + 1.8), h: 0, sp: 0, st: 'browse', t: Math.random() * 5, left: int(1, 3), path: [], hold: 0, items: basket() }); }
+  const clerks = COUNTER.map((c, i) => { const ch = makeCharacter({ ...look(i + 8), hair: ['bob', 'short'][i], outfit: 'tee', cloth: '#ffb52e', hat: '' }, { staff: true }); ch.g.position.set(c.x, 0, c.z + 1.05); ch.g.rotation.y = Math.PI; scene.add(ch.g); return ch; });
+  function npcTick(n, dt) {
+    n.t -= dt; const b = n.b, fast = S.role === 'cashier' ? 1.7 : 1.15;
+    if (n.st === 'away') { if (n.t > 0) return; n.st = 'browse'; n.left = S.role === 'cashier' ? 1 : int(1, 3); n.items = basket(); b.set(int(-1, 1) * .5, 10); n.ch.g.visible = true; n.path = []; }
+    if (n.st === 'browse' && !n.path.length && n.t <= 0) {
+      if (n.left-- > 0) { const bay = pick(bays); n.path = route(b.x, b.z, bay.x + Math.random() * .3, bay.z + .1); n.face = Math.PI; n.t = 99; }
+      else if (queue.length < 4) { queue.push(n); n.st = 'queue'; } else { n.left = 1; n.t = 1; }
+    }
+    if (n.st === 'queue') { const s = QS(queue.indexOf(n)); if (!n.goal || n.goal.x !== s.x) { n.goal = s; n.path = route(b.x, b.z, s.x, s.z); } n.face = queue[0] === n ? 0 : Math.PI / 2; n.ready = !n.path.length && queue[0] === n; if (n.ready && S.role !== 'cashier' && (n.pay = (n.pay || 0) + dt) > 6) serve(n); }
+    if (n.st === 'leave' && !n.path.length) { n.st = 'away'; n.t = int(1, 5); n.ch.g.visible = false; b.set(0, 30 + n.i * 2); return; }
+    let v = 0;
+    if (n.path.length) {
+      const [tx, tz] = n.path[0], dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz);
+      if (d < .12) { n.path.shift(); if (!n.path.length && n.st === 'browse') n.t = S.role === 'cashier' ? 1 : 2 + Math.random() * 4; }
+      else {
+        const ux = dx / d, uz = dz / d, near = [pl.body, ...npcs.filter(o => o !== n && o.st !== 'away').map(o => o.b)].some(o => { const ox = o.x - b.x, oz = o.z - b.z, D = Math.hypot(ox, oz); return D < .85 && (ox * ux + oz * uz) / D > .55; });
+        n.hold = near ? n.hold + dt : Math.max(0, n.hold - dt * .7);
+        if (!near || n.hold > 1.3) { v = fast; const s = Math.min(d, v * dt); b.solid(n.hold < 1.3); b.set(b.x + ux * s, b.z + uz * s); n.h = lerpA(n.h, Math.atan2(ux, uz), Math.min(1, dt * 9)); }
+      }
+    } else { b.solid(true); if (n.face !== undefined) n.h = lerpA(n.h, n.face, Math.min(1, dt * 6)); }
+    n.ch.g.position.set(b.x, 0, b.z); n.ch.g.rotation.y = n.h; n.ch.update(dt, v, false);
+  }
+  function serve(n = queue[0]) { if (!n) return; queue.splice(queue.indexOf(n), 1); n.st = 'leave'; n.goal = null; n.pay = 0; n.ready = false; n.ch.wave(); n.path = [[n.b.x, 4.2], [0, 4.2], [0, 10.4]]; cb.queue?.(); }
+
+  // ---------- 鏡頭與輸入 ----------
+  const c = { yaw: 0, pitch: .5, dist: 5.2, mode: 'title', t: 0, pos: new THREE.Vector3(9, 6, 13), look: new THREE.Vector3(0, 1, 0) }, keys = new Set(), joy = { x: 0, y: 0 };
+  const typing = () => /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || cb.blocked?.();
+  addEventListener('keydown', ev => { if (ev.ctrlKey || ev.metaKey || ev.altKey) return; const k = ev.key.toLowerCase(); if (typing()) return; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k) && document.activeElement?.tagName !== 'BUTTON' || k === 'e') ev.preventDefault(); keys.add(k); if (!ev.repeat) cb.key?.(k); });
+  addEventListener('keyup', ev => keys.delete(ev.key.toLowerCase())); addEventListener('blur', () => keys.clear());
+  const ptr = new Map(); let moved = 0, pinch = 0;
+  canvas.addEventListener('pointerdown', ev => { canvas.setPointerCapture?.(ev.pointerId); ptr.set(ev.pointerId, [ev.clientX, ev.clientY]); moved = ptr.size > 1 ? 99 : 0; pinch = 0; document.activeElement?.blur?.(); });
+  canvas.addEventListener('pointermove', ev => { const o = ptr.get(ev.pointerId); if (!o) return; const dx = ev.clientX - o[0], dy = ev.clientY - o[1]; ptr.set(ev.pointerId, [ev.clientX, ev.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (ptr.size === 1 && moved > 6) { c.yaw -= dx * .0062; c.pitch = Math.max(.12, Math.min(1.15, c.pitch + dy * .0045)); } else if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom((pinch - d) * .015); pinch = d; } });
+  const up = ev => { if (!ptr.delete(ev.pointerId)) return; if (ev.type === 'pointerup' && moved < 8) tap(ev); }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('wheel', ev => { ev.preventDefault(); zoom(ev.deltaY * .004); }, { passive: false });
+  const zoom = d => c.dist = Math.max(2.8, Math.min(9, c.dist + d));
+  const ray = new THREE.Raycaster(), nd = new THREE.Vector2(), hit = new THREE.Vector3(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  function tap(ev) {
+    if (c.mode !== 'play') return; const r = canvas.getBoundingClientRect(); nd.set((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2); ray.setFromCamera(nd, cam);
+    let best = null, bd = 1e9; for (const b of bays) if (ray.ray.direction.z < 0 && ray.ray.intersectBox(b.box, hit)) { const d = hit.distanceTo(cam.position); if (d < bd) { bd = d; best = b; } }
+    if (ray.ray.intersectPlane(ground, hit) && hit.distanceTo(cam.position) < bd) best = null;
+    if (best) { if (Math.hypot(pl.body.x - best.x, pl.body.z - best.z) < 1.5) { forced = best.id; } else walkTo(best.x, best.z, best.id); return; }
+    if (ray.ray.intersectPlane(ground, hit) && Math.abs(hit.x) < 11.6 && hit.z > -8.4 && hit.z < 10.6) walkTo(hit.x, hit.z);
+  }
+  let forced = null, sel = null;
+  function walkTo(x, z, id) { pl.path = route(pl.body.x, pl.body.z, x, z); pl.goalId = id || null; pl.stuck = 0; ring.position.set(x, .02, z); ring.visible = true; }
+  const goBay = id => { const b = bays.find(b => b.id === id); if (b) walkTo(b.x, b.z, id); };
+  const SPOTS = { checkout: { x: COUNTER[0].x, z: 5.0, r: 1.7 }, register: { x: COUNTER[1].x, z: 7.7, r: 1.4 }, kitchen: { x: KITCHEN.x, z: 7.0, r: 1.9 }, office: { x: OFFICE.x, z: 7.0, r: 1.9 } };
+  function findSel() {
+    const x = pl.body.x, z = pl.body.z;
+    for (const [k, s] of Object.entries(SPOTS)) if (Math.hypot(x - s.x, z - s.z) < s.r && !(k === 'checkout' && S.role !== 'customer') && !(k === 'register' && S.role !== 'cashier')) return { kind: k };
+    let best = null, bd = 1.35; for (const b of bays) { const d = Math.hypot(x - b.x, (z - b.z) * .8) - (b.id === forced ? .7 : 0); if (z > b.cz + .5 && z < b.cz + 3.1 && d < bd) { bd = d; best = b; } } return best ? { kind: 'bay', id: best.id, bay: best } : null;
+  }
+
+  function playerTick(dt) {
+    let ix = joy.x, iy = joy.y; const K = (...a) => a.some(k => keys.has(k)); if (K('w', 'arrowup')) iy -= 1; if (K('s', 'arrowdown')) iy += 1; if (K('a', 'arrowleft')) ix -= 1; if (K('d', 'arrowright')) ix += 1; if (K('q')) c.yaw += dt * 1.8; if (K('r')) c.yaw -= dt * 1.8;
+    let len = Math.min(1, Math.hypot(ix, iy)), wx = 0, wz = 0; const b = pl.body, max = pl.push ? 2.7 : 3.2;
+    if (len > .12 && !cb.blocked?.()) { pl.path = null; ring.visible = false; const a = Math.atan2(ix, iy) + c.yaw; wx = Math.sin(a) * len; wz = Math.cos(a) * len; }
+    else if (pl.path?.length) { const [tx, tz] = pl.path[0], dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz); if (d < (pl.path.length > 1 ? .35 : .16)) { pl.path.shift(); if (!pl.path.length) { pl.path = null; ring.visible = false; if (pl.goalId) { forced = pl.goalId; pl.faceTo = Math.PI; } } } else { const k = Math.min(1, d * 3 + .25); wx = dx / d * k; wz = dz / d * k; len = k; } }
+    else len = 0;
+    const moving = Math.hypot(wx, wz) > .05; pl.sp += ((moving ? max : 0) - pl.sp) * Math.min(1, dt * 10); if (moving) { pl.faceTo = undefined; pl.dx = wx; pl.dz = wz; pl.h = lerpA(pl.h, Math.atan2(wx, wz), Math.min(1, dt * (pl.push ? 7 : 11))); } else if (pl.faceTo !== undefined && !pl.push) pl.h = lerpA(pl.h, pl.faceTo, Math.min(1, dt * 6));
+    const ox = b.x, oz = b.z, v = moving ? pl.sp * dt : 0;
+    let mx = (pl.dx || 0) * v, mz = (pl.dz || 0) * v;
+    if (pl.push) { // 購物車先走，被擋住時會把人也擋住
+      const R = .97, k = cart.body, gx = b.x + mx + Math.sin(pl.h) * R, gz = b.z + mz + Math.cos(pl.h) * R; k.move(gx - k.x, gz - k.z); let hx = k.x - b.x, hz = k.z - b.z; const hd = Math.hypot(hx, hz);
+      if (hd > 1.9) k.set(b.x, b.z + .01); else { if (hd > .3) pl.h = lerpA(pl.h, Math.atan2(hx, hz), .35); mx = k.x - Math.sin(pl.h) * R - b.x; mz = k.z - Math.cos(pl.h) * R - b.z; const l = Math.hypot(mx, mz), cap = 3.4 * dt + .002; if (l > cap) { mx *= cap / l; mz *= cap / l; } if (!moving && l < .004) mx = mz = 0; }
+      cart.g.position.set(b.x + Math.sin(pl.h) * R, 0, b.z + Math.cos(pl.h) * R); cart.g.rotation.y = pl.h;
+    }
+    b.move(mx, mz); const real = Math.hypot(b.x - ox, b.z - oz) / dt;
+    if (pl.path) { pl.stuck = real < .35 ? pl.stuck + dt : 0; if (pl.stuck > 1.4) { pl.path = null; ring.visible = false; } }
+    pl.root.position.set(b.x, 0, b.z); pl.root.rotation.y = pl.h; pl.ch.update(dt, moving ? Math.min(real, 3) : 0, pl.push);
+  }
+  const seg = new THREE.Line3(), cp = new THREE.Vector3(), want = new THREE.Vector3(), head = new THREE.Vector3(), rr = new THREE.Ray(), still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+  function camTick(dt) {
+    const b = pl.body; c.t += dt; let k = Math.min(1, dt * 7);
+    if (c.mode === 'title') { const a = still ? .5 : Math.sin(c.t * .12) * .45 + .3; want.set(Math.sin(a) * 9, 5.6, 3 + Math.cos(a) * 6.6); head.set(0, -1.1, -1); k = Math.min(1, dt * 2); }
+    else if (c.mode === 'look') { want.set(b.x + Math.sin(pl.h + .35) * 3.1, 1.55, b.z + Math.cos(pl.h + .35) * 3.1); head.set(b.x, .82, b.z); if (cam.aspect < .9) head.y = .3; }
+    else {
+      const tall = cam.aspect < .8 ? 1.18 : 1, d = c.dist * tall; head.set(b.x, 1.15, b.z); if (c.mode === 'cash') { want.set(COUNTER[1].x + 1.1, 3.0, COUNTER[1].z + 3.5); head.set(COUNTER[1].x - .2, .95, 5.6); }
+      else { want.set(b.x + Math.sin(c.yaw) * Math.cos(c.pitch) * d, 1.15 + Math.sin(c.pitch) * d, b.z + Math.cos(c.yaw) * Math.cos(c.pitch) * d); rr.origin.copy(head); rr.direction.copy(want).sub(head).normalize(); let m = want.distanceTo(head); for (const B of blockers) if (!B.containsPoint(head) && rr.intersectBox(B, cp)) m = Math.min(m, cp.distanceTo(head) - .15); want.copy(rr.direction).multiplyScalar(Math.max(1.5, m)).add(head); }
+    }
+    c.pos.lerp(want, k); c.look.lerp(head, Math.min(1, dt * 9)); cam.position.copy(c.pos); cam.lookAt(c.look);
+    for (const s of signs) s.visible = c.mode !== 'play' || s.position.distanceTo(cam.position) > 4.6;
+    store.front.visible = cam.position.z < 10.6;
+    // 擋在鏡頭前的人會變透明
+    seg.set(cam.position, head); for (const o of [...npcs.map(n => n.ch), ...clerks]) { cp.copy(o.g.position); cp.y = .9; const d = seg.closestPointToPoint(cp, true, hit).distanceTo(cp), near = cp.distanceTo(cam.position); const blockd = near < 1.7 || (d < .55 && near < cam.position.distanceTo(head) - .5); o.setAlpha(blockd ? .16 : 1); }
+    // 擋在鏡頭與玩家之間的貨架先收起來，只留底座
+    for (const f of fixtures) { let hide = false; if (c.mode === 'play') for (let i = 0; i < 7 && !hide; i++) { const t = i / 8, x = cam.position.x + (head.x - cam.position.x) * t, z = cam.position.z + (head.z - cam.position.z) * t, dx = Math.max(0, Math.abs(x - f.x) - FW / 2), dz = Math.max(0, Math.abs(z - f.z) - .55); hide = Math.hypot(dx, dz) < (f.hide ? 2.6 : 2.3) * (1 - t) + .2; } if (hide !== !!f.hide) { f.hide = hide; f.parts.forEach(o => o.visible = !hide); } }
+    sun.target.position.set(c.look.x, 0, c.look.z - 1); sun.position.set(c.look.x + 6, 14, c.look.z + 8);
+  }
+  let shift = 0;
+  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, low = S.set.quality === 'low'; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 1.75)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < .7 ? 62 : w / h < 1.1 ? 54 : 46; if (shift) cam.setViewOffset(w, h, shift > 0 ? shift / 2 : 0, shift < 0 ? -shift / 2 : 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); renderer.shadowMap.enabled = S.set.shadow && !low; sun.castShadow = S.set.shadow && !low; }
+  addEventListener('resize', resize); resize();
+  let last = performance.now(), slow = 0, frames = 0, run = true, selKey = '';
+  function tick(dt) {
+    playerTick(dt); npcs.forEach(n => npcTick(n, dt)); clerks.forEach((k, i) => { k.g.visible = !(i === 1 && S.role === 'cashier'); k.update(dt, 0, false); });
+    phys.step(dt); balls.forEach(o => o.b.read(o.m));
+    const s = c.mode === 'play' && S.started ? findSel() : null, key = s ? s.kind + (s.id || '') : ''; sel = s; frame.visible = !!s?.bay; if (s?.bay) frame.position.set(s.bay.cx, 1.02, s.bay.cz + .57);
+    if (key !== selKey) { selKey = key; cb.select?.(s); }
+    ring.scale.setScalar(1 + Math.sin(performance.now() * .006) * .1); camTick(dt);
+  }
+  function loop(now) { if (!run) return; requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; const dt = Math.min(.05, Math.max(.001, raw)); tick(dt); renderer.render(scene, cam); if (S.set.quality === 'auto' && raw < .5) { frames++; if (raw > .045) slow++; if (frames >= 150) { if (slow > 90) { S.set.quality = 'low'; resize(); } frames = slow = 0; } } }
+  requestAnimationFrame(loop);
+  function weather() { const w = S.weather; scene.background.set(w === 'rain' ? '#9fb6c4' : w === 'cloud' ? '#c9dce2' : '#bfe6f2'); sun.intensity = w === 'rain' ? 1.5 : w === 'cloud' ? 1.9 : 2.05; hemi.intensity = w === 'sun' ? 2.35 : 2.45; }
+  return {
+    thumbs, phys, joy, S, build, drawTags, refreshStock, refreshCart, setBelt, dress, resize, goBay, serve, zoom, weather,
+    goSpot: k => walkTo(SPOTS[k].x, SPOTS[k].z),
+    mode(m) { c.mode = m; cart.g.visible = pl.push && m !== 'look'; if (m === 'look') pl.h = 0; if (m === 'title') c.t = 0; },
+    shift(px) { if (px !== shift) { shift = px; resize(); } },
+    get sel() { return sel; }, get front() { return queue[0]?.ready ? queue[0] : null; }, get queueLen() { return queue.length; }, get pos() { return [pl.body.x, pl.body.z, cart.body.x, cart.body.z]; },
+    reselect() { selKey = '?'; },
+    role() { dress(); pl.path = null; pl.push = S.role === 'customer'; cart.g.visible = pl.push; if (S.role === 'cashier') { pl.body.set(COUNTER[1].x, COUNTER[1].z + 1.05); pl.h = Math.PI; } else if (S.role === 'manager') { pl.body.set(9.2, 6.4); pl.h = Math.PI; } else { pl.body.set(0, 4.6); pl.h = Math.PI; } if (pl.push) cart.body.set(pl.body.x, pl.body.z - .97); else cart.body.set(0, 40); c.yaw = 0; npcs.forEach(n => { if (S.role === 'cashier' && n.st === 'browse') n.left = Math.min(n.left, 1); }); selKey = '?'; },
+    toggleCart() { if (S.role !== 'customer') return; pl.push = !pl.push; if (pl.push) { const k = cart.g.position; if (Math.hypot(k.x - pl.body.x, k.z - pl.body.z) > 2.2) { pl.push = false; return 'far'; } } return pl.push; },
+    turn: d => c.yaw += d, get info() { const { calls, triangles } = renderer.info.render; return { calls, triangles }; }, stop() { run = false; }, step(dt, n = 1) { for (let i = 0; i < n; i++) tick(dt); renderer.render(scene, cam); }, teleport(x, z) { pl.body.set(x, z); if (pl.push) { cart.body.set(x, z - .97); pl.h = Math.PI; } },
+  };
+}

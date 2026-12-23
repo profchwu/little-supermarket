@@ -1,0 +1,108 @@
+// 商品、食譜、任務與獎勵資料。改價格或新增商品只需要動這個檔案。
+export const ZONES = {
+  produce: { name: '蔬果區', en: 'Fruits & Veggies', color: '#4a9a43', pale: '#dff0c9' },
+  snack:   { name: '零食區', en: 'Snacks',           color: '#ee7f1f', pale: '#ffe7c4' },
+  drink:   { name: '飲料區', en: 'Drinks',           color: '#dc4141', pale: '#ffdcd4' },
+  chill:   { name: '冷藏區', en: 'Chilled',          color: '#2f93cc', pale: '#d8f0fb' },
+  frozen:  { name: '冷凍區', en: 'Frozen',           color: '#5563cf', pale: '#e0e4ff' },
+  grocery: { name: '食品區', en: 'Groceries',        color: '#a9672e', pale: '#f6e3c8' },
+};
+// id, 名稱, 區, 售價, 進貨成本, 量詞, 形狀, 顏色...
+const raw = [
+  ['apple','蘋果','produce',15,10,'顆','apple','#d93a34'],
+  ['banana','香蕉','produce',12,8,'根','banana','#ffd23f'],
+  ['tomato','番茄','produce',10,6,'顆','tomato','#ee4b32'],
+  ['cabbage','高麗菜','produce',45,30,'顆','cabbage','#a5d46a'],
+  ['carrot','紅蘿蔔','produce',14,9,'根','carrot','#f5832a'],
+  ['potato','馬鈴薯','produce',16,10,'顆','potato','#cfa164'],
+  ['chips','洋芋片','snack',35,22,'包','bag','#f6b820','#c8371f'],
+  ['cookie','餅乾','snack',30,20,'盒','box','#b96f3a','#fff1d6'],
+  ['choco','巧克力','snack',40,28,'盒','boxs','#5b3324','#f3c777'],
+  ['candy','糖果','snack',20,12,'包','bag','#f0709b','#fff'],
+  ['popcorn','爆米花','snack',45,30,'包','bag','#e14a41','#fff4d2'],
+  ['seaweed','海苔','snack',38,25,'包','bag','#2f7d55','#f4f1c9'],
+  ['water','礦泉水','drink',15,9,'瓶','bottle','#8fd4ef','#2e7fc1'],
+  ['cola','可樂','drink',25,16,'罐','can','#c92f35','#fff'],
+  ['juice','柳橙汁','drink',40,26,'瓶','bottle','#ff9a2b','#e2621b'],
+  ['tea','綠茶','drink',20,12,'瓶','bottle','#7fb548','#2f7d3f'],
+  ['soy','豆漿','drink',25,15,'盒','carton','#f1e3c3','#3f9a6a'],
+  ['sport','運動飲料','drink',30,19,'瓶','bottle','#dff2f7','#3358c4'],
+  ['milk','鮮奶','chill',50,36,'盒','carton','#fdfdfd','#3f8fd8'],
+  ['egg','雞蛋','chill',60,42,'盒','eggs','#efc9a0','#8d9aa5'],
+  ['cheese','起司','chill',65,45,'盒','boxs','#ffc93c','#d5711c'],
+  ['yogurt','優格','chill',28,18,'杯','cup','#fff6f7','#e9628b'],
+  ['tofu','豆腐','chill',18,11,'盒','tray','#fffaf0','#3d9c94'],
+  ['butter','奶油','chill',70,50,'條','boxs','#ffe58a','#2b6fae'],
+  ['dumpling','水餃','frozen',90,62,'包','bag','#4d8ed6','#fff'],
+  ['icecream','冰淇淋','frozen',55,38,'杯','cup','#ffc4d6','#8e5bbd'],
+  ['nugget','雞塊','frozen',80,56,'包','bag','#f5a623','#a13a12'],
+  ['fish','魚片','frozen',120,85,'盒','tray','#9fd8e8','#1f5f94'],
+  ['corn','玉米粒','frozen',42,28,'包','bag','#ffdc4a','#3a8c3f'],
+  ['pizza','披薩','frozen',130,90,'盒','pizza','#e8503a','#ffe7ad'],
+  ['rice','白米','grocery',110,78,'包','sack','#f4ead6','#c0392b'],
+  ['toast','吐司','grocery',40,27,'條','loaf','#d99a55','#fff3da'],
+  ['pasta','義大利麵','grocery',48,32,'盒','box','#2f6fb0','#ffd76a'],
+  ['noodle','麵條','grocery',32,20,'包','boxs','#fff0c6','#c0392b'],
+  ['ketchup','番茄醬','grocery',45,30,'瓶','bottle','#d8362c','#fff'],
+  ['soysauce','醬油','grocery',60,41,'瓶','bottle','#4a2a1e','#d8362c'],
+];
+export const PRODUCTS = raw.map((r, i) => ({ id: r[0], name: r[1], zone: r[2], ref: r[3], cost: r[4], unit: r[5], shape: r[6], c1: r[7], c2: r[8] || '#fff', i }));
+export const P = Object.fromEntries(PRODUCTS.map(p => [p.id, p]));
+export const byZone = z => PRODUCTS.filter(p => p.zone === z);
+
+export const LEVELS = {
+  1: { name: '低年級', sub: '一、二年級', desc: '100 以內加減、簡單乘法、平分' },
+  2: { name: '中年級', sub: '三、四年級', desc: '多位數四則、滿額折扣、單價' },
+  3: { name: '高年級', sub: '五、六年級', desc: '折扣率、比率、成本與利潤' },
+};
+export const ROLES = {
+  customer: { name: '購物顧客', icon: 'cart', desc: '照清單採買，把花費控制在預算內' },
+  cashier:  { name: '收銀員', icon: 'scan', desc: '掃描商品、算總額、正確找零' },
+  manager:  { name: '店長', icon: 'store', desc: '補貨、定價、排班，讓小店賺錢' },
+};
+export const RECIPES = [
+  { id: 'tomatoegg', name: '番茄炒蛋', need: { tomato: 2, egg: 1 }, per: ['tomato', 2, '顆'], steps: ['洗淨番茄、切塊', '把蛋打散', '請大人開火，先炒蛋', '加入番茄拌炒、起鍋'] },
+  { id: 'cheesetoast', name: '起司吐司', need: { toast: 1, cheese: 1 }, per: ['toast', 2, '片'], steps: ['先把手洗乾淨', '在吐司上放起司片', '請大人放進烤箱', '戴手套拿出來放涼'] },
+  { id: 'yogurtcup', name: '水果優格杯', need: { apple: 1, banana: 1, yogurt: 1 }, per: ['yogurt', 3, '匙'], steps: ['水果洗乾淨', '切成小丁', '放進杯子', '淋上優格'] },
+  { id: 'bananamilk', name: '香蕉牛奶', need: { banana: 2, milk: 1 }, per: ['banana', 2, '根'], steps: ['香蕉剝皮', '切成小段放進果汁機', '倒入鮮奶', '蓋緊蓋子再按開關'] },
+  { id: 'pasta', name: '番茄義大利麵', need: { pasta: 1, tomato: 2, ketchup: 1 }, per: ['pasta', 2, '把'], steps: ['請大人煮一鍋滾水', '放入麵條煮熟', '瀝乾麵條', '拌入番茄醬汁'] },
+  { id: 'cornsoup', name: '玉米濃湯', need: { corn: 1, milk: 1, potato: 1 }, per: ['corn', 5, '匙'], steps: ['馬鈴薯削皮切丁', '加水煮軟', '放入玉米粒與鮮奶', '小火攪拌到濃稠'] },
+  { id: 'braisedtofu', name: '醬燒豆腐', need: { tofu: 2, soysauce: 1 }, per: ['tofu', 2, '塊'], steps: ['豆腐切成厚片', '請大人把豆腐煎黃', '加入醬油和一點水', '煮到收汁'] },
+  { id: 'dumplingmeal', name: '水餃蔬菜餐', need: { dumpling: 1, cabbage: 1, carrot: 1 }, per: ['dumpling', 8, '顆'], steps: ['蔬菜洗淨切好', '請大人煮一鍋滾水', '放入水餃煮到浮起', '加入蔬菜燙熟、盛盤'] },
+];
+// 集章兌換：依「完成學習任務」得到的印章，不是依遊戲金錢
+export const REWARDS = [
+  { n: 2,  id: 'cap', kind: 'hat', name: '棒球帽' },
+  { n: 4,  id: 'floor_mint', kind: 'floor', name: '薄荷格子地板' },
+  { n: 6,  id: 'beret', kind: 'hat', name: '貝雷帽' },
+  { n: 8,  id: 'deco_balloon', kind: 'deco', name: '彩色氣球' },
+  { n: 11, id: 'glasses', kind: 'hat', name: '圓框眼鏡' },
+  { n: 14, id: 'floor_wood', kind: 'floor', name: '木紋地板' },
+  { n: 17, id: 'chef', kind: 'hat', name: '主廚帽' },
+  { n: 20, id: 'deco_garland', kind: 'deco', name: '慶典彩旗' },
+];
+export const GOALS = [{ name: '繪本一本', cost: 250 }, { name: '跳繩和毽子', cost: 400 }, { name: '桌遊', cost: 680 }, { name: '小小腳踏車', cost: 1800 }];
+export const TASKS = {
+  list:    { name: '完成今天的購物清單', role: 'customer' },
+  cashier: { name: '幫 3 位客人結帳', role: 'cashier', n: 3 },
+  quiz:    { name: '完成 5 題數學練習', n: 5 },
+  manage:  { name: '補貨並營業一天', role: 'manager' },
+  cook:    { name: '做好一道料理' },
+};
+export const HAIR = { short: '短髮', bob: '鮑伯頭', pony: '馬尾', buns: '雙丸子', curly: '捲髮', spiky: '刺蝟頭', long: '長直髮' };
+export const OUTFITS = { tee: 'T 恤短褲', hoodie: '連帽外套', overall: '吊帶褲', dress: '洋裝', stripe: '條紋衫' };
+export const HAIRC = ['#2b1c18', '#5a3421', '#9a5b2c', '#d99b3d', '#c4472e', '#4a5fb0', '#d3709b'];
+export const CLOTHC = ['#f0503c', '#ffb52e', '#2f93cc', '#46a35a', '#8f62c9', '#f08cae', '#3d4a5c'];
+export const SKIN = ['#ffd9b8', '#f3bd92', '#d8976a', '#a8683f', '#754427'];
+export const STAFF = [['ming', '阿明'], ['yun', '小芸'], ['de', '阿德'], ['shan', '小珊']];
+export const PERIODS = ['早班', '午班', '晚班'];
+export const SKILLS = {
+  add:    { name: '加減計算', short: '加減' },
+  mul:    { name: '乘法應用', short: '乘法' },
+  div:    { name: '平分與單價', short: '除法' },
+  change: { name: '付款與找零', short: '找零' },
+  budget: { name: '預算與儲蓄', short: '預算' },
+  disc:   { name: '折扣優惠', short: '折扣' },
+  comp:   { name: '價格比較', short: '比價' },
+  profit: { name: '成本、利潤與庫存', short: '利潤' },
+};

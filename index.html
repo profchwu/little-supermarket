@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<title>小小超市 Little Supermarket</title>
+<meta name="claude:search" content="小小超市（Little Supermarket）是給國小學生的 3D 數學教育遊戲。孩子扮演購物顧客、收銀員或店長，在卡通風格的超市裡採買、結帳找零、補貨定價，練習四則運算、折扣、預算與利潤。內含本機教材助理、前測後測與學習成效紀錄。A 3D supermarket math game for elementary students.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<!-- three.js 0.170 (MIT)、Rapier 0.14 (Apache-2.0)，隨網頁提供，不需連到其他主機 -->
+<script type="importmap">{"imports":{
+"three":"./lib/three.module.min.js",
+"three/addons/utils/BufferGeometryUtils.js":"./lib/BufferGeometryUtils.js",
+"three/addons/geometries/RoundedBoxGeometry.js":"./lib/RoundedBoxGeometry.js",
+"@dimforge/rapier3d-compat":"./lib/rapier.js"}}</script>
+</head>
+<body data-screen="load">
+<canvas id="scene" aria-label="3D 超市場景。用方向鍵或搖桿移動，走近商品後按 E 互動。" tabindex="-1"></canvas>
+
+<section id="start">
+  <div class="logo"><span>Little Supermarket</span><h1>小小超市</h1></div>
+  <p class="lead">推著購物車，把數學帶回家。</p>
+  <div id="load"><p id="loadmsg">正在開店</p><div class="bar"><i id="loadbar"></i></div></div>
+  <div id="startbtns" hidden></div>
+</section>
+
+<div id="hud">
+  <header id="top">
+    <button class="pill money" data-act="wallet"><span class="coin"></span><b id="h-money"></b></button>
+    <span class="pill clock" id="h-clock"></span>
+    <i class="gap"></i>
+    <button class="pill cartb" data-act="cart" id="h-cart"></button>
+    <button class="round" data-act="settings" id="h-set" aria-label="設定"></button>
+  </header>
+  <div id="track"></div>
+  <nav id="dock" aria-label="功能選單"></nav>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div id="card" hidden></div>
+</div>
+
+<aside id="sheet" role="dialog" aria-labelledby="sheet-t" hidden>
+  <header><h2 id="sheet-t" tabindex="-1"></h2><button class="round" data-act="close" id="sheet-x" aria-label="關閉"></button></header>
+  <div id="sheet-b"></div>
+</aside>
+<div id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

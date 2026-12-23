@@ -1,0 +1,332 @@
+// 介面與遊戲流程：角色任務、結帳、收銀、經營、廚房、學習助理、學習成效。
+import { PRODUCTS, P, ZONES, byZone, LEVELS, ROLES, RECIPES, REWARDS, GOALS, TASKS, HAIR, OUTFITS, HAIRC, CLOTHC, SKIN, STAFF, PERIODS } from './data.js';
+import * as st from './state.js';
+import { S, save, pick, int, salePrice, saleText, lines, total, cartCount, couponText, couponPay } from './state.js';
+import * as L from './learn.js';
+const $ = id => document.getElementById(id), nt = L.money;
+let W, sheet = null;
+const ICON = {
+  cart: '<path d="M3 4h2.5l2.2 11h10l2-8H6.5"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/>', gear: '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.400"/><circle cx="8.500" cy="17" r="2.400"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  scan: '<path d="M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M12 9v6M16 9v6"/>', store: '<path d="M4 10v9h16v-9M3 9l2-4h14l2 4a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 19v-5h4v5"/>', list: '<rect x="5" y="4" width="14" height="17" rx="2.500"/><path d="M9 3h6v3H9zM8.500 11l1.500 1.500 2.500-3M8.500 16.500h7"/>',
+  swap: '<path d="M4 8h15l-3.500-3.500M20 16H5l3.500 3.500"/>', pot: '<path d="M5 10h14v7a3 3 0 01-3 3H8a3 3 0 01-3-3zM3 13h2M19 13h2M9 6.500c0-1.500 1.500-1.500 1.500-3M14 6.500c0-1.500 1.500-1.500 1.500-3"/>', talk: '<path d="M4 5h16v11h-9l-4 4v-4H4z"/><path d="M9 10v1M15 10v1"/>', chart: '<path d="M4 20h16M7 16v-4M12 16V6M17 16v-7"/>',
+  star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', vol: '<path d="M4 10v4h3l5 4V6l-5 4zM15.500 9.500a4 4 0 010 5M18 7a8 8 0 010 10"/>', check: '<path d="M5 13l4.500 4.500L19 7"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>', cloud: '<path d="M7 18a4 4 0 010-8 5.500 5.500 0 0110.500 1.500A3.300 3.300 0 0117 18z"/>', rain: '<path d="M7 14a4 4 0 010-8 5.500 5.500 0 0110.500 1.500A3.300 3.300 0 0117 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>', box: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', walk: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/>', back: '<path d="M20 6H9l-6 6 6 6h11zM12 9.500l5 5M17 9.500l-5 5"/>', down: '<path d="M6 9l6 6 6-6"/>',
+};
+const I = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const FACE = '<svg class="face" viewBox="0 0 60 60" aria-hidden="true"><path d="M15 24C15 8 45 8 45 24" fill="none" stroke="#0d6b5c" stroke-width="5"/><rect x="5" y="22" width="50" height="33" rx="13" fill="#ffc93c"/><rect x="5" y="22" width="50" height="9" rx="4.500" fill="#e2442f"/><circle cx="21" cy="40" r="3.200" fill="#23423a"/><circle cx="39" cy="40" r="3.200" fill="#23423a"/><path d="M25 45q5 5 10 0" fill="none" stroke="#23423a" stroke-width="2.600" stroke-linecap="round"/><circle cx="14.500" cy="45" r="3" fill="#f58f5e"/><circle cx="45.500" cy="45" r="3" fill="#f58f5e"/></svg>';
+const talk = (t, c = '') => `<div class="talk ${c}">${c === 'me' ? '' : FACE}<div>${[].concat(t).map(x => `<p>${x}</p>`).join('')}</div></div>`;
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const img = id => `<img src="${W.thumbs[id]}" alt="">`;
+const qty = (id, n) => `${n} ${P[id].unit}`;
+
+// ---------- 聲音 ----------
+let ac; const tone = (f, t = 0, d = .12, v = .07, type = 'sine') => { if (!S.set.sound) return; try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + d); } catch { } };
+const sfx = { pop: () => tone(620), scan: () => tone(1250, 0, .09, .05, 'square'), ok: () => [523, 659, 784].forEach((f, i) => tone(f, i * .09, .22)), try: () => { tone(392, 0, .16); tone(349, .12, .2); }, stamp: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .3)), coin: () => { tone(1568, 0, .08, .05); tone(2093, .06, .16, .05); } };
+const canSpeak = 'speechSynthesis' in window;
+function speak(t) { if (!canSpeak) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = .9; const v = speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch { } }
+let tt; export function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), ms); }
+
+// ---------- 面板 ----------
+function open(titleText, cls = '') {
+  close(true); const el = $('sheet'), b = $('sheet-b'); sheet = { onClose: [] }; el.className = cls; el.hidden = false; $('sheet-t').textContent = titleText; b.innerHTML = ''; b.onclick = b.onsubmit = null; b.scrollTop = 0; W.shift(innerWidth > 760 ? Math.min(el.offsetWidth, innerWidth * .5) : 0); document.body.classList.add('has-sheet'); $('sheet-t').focus({ preventScroll: true }); const me = sheet;
+  return { b, get alive() { return sheet === me; }, title: t => $('sheet-t').textContent = t, set(html, on) { b.innerHTML = html; b.scrollTop = 0; b.onclick = on ? e => { const t = e.target.closest('[data-k]'); if (t && !t.disabled) on(t.dataset.k, t.dataset.v, t); } : null; }, closed: f => me.onClose.push(f) };
+}
+export function close(silent) { if (!sheet) return; const s = sheet; sheet = null; $('sheet').hidden = true; document.body.classList.remove('has-sheet'); if (canSpeak) speechSynthesis.cancel(); W.shift(0); if (!silent) W.mode(document.body.dataset.screen === 'play' ? 'play' : 'title'); s.onClose.forEach(f => f()); W.reselect(); hud(); }
+/** 顯示一組按鈕，等玩家選擇 */
+const choose = (sh, html) => new Promise(r => { sh.closed(() => r(null)); sh.set(html, (k, v) => r(v ?? k)); });
+
+// ---------- 題目介面：作答、診斷、分段提示 ----------
+const coarse = () => matchMedia('(pointer:coarse)').matches;
+function ask(sh, q, { test, head = '' } = {}) {
+  return new Promise(res => {
+    let tries = 0, hints = 0, wrong = 0, ended = false; const b = sh.b;
+    const end = (solved, closed) => { if (ended) return; ended = true; if (!test) L.record(q, { tries, wrong, hints, solved }); res({ solved, closed, tries, hints }); };
+    sh.closed(() => end(done, true)); let done = false;
+    const tb = q.table ? `<table class="tbl"><tr><th>商品</th><th>單價</th><th>數量</th></tr>${q.table.map(l => `<tr><td>${l.name}</td><td>${l.price} 元</td><td>${l.n} ${l.unit}</td></tr>`).join('')}</table>` : '';
+    sh.set(`${head}${tb}<p class="qt">${canSpeak ? `<button class="round" data-k="say" aria-label="唸題目">${I('vol')}</button>` : ''}${q.text}</p>
+      ${q.kind === 'choice' ? `<div class="opts" style="grid-template-columns:1fr">${q.choices.map((c, i) => `<button class="opt" data-k="pick" data-v="${i}">${c}</button>`).join('')}</div>`
+        : `<div class="ans"><input id="ans" type="text" inputmode="${coarse() ? 'none' : 'numeric'}" autocomplete="off" maxlength="7" aria-label="你的答案"><span>${q.unit}</span></div>
+      <div class="pad">${[7, 8, 9].map(n => `<button data-k="n" data-v="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="刪除">${I('back')}</button>${[4, 5, 6].map(n => `<button data-k="n" data-v="${n}">${n}</button>`).join('')}<button data-k="n" data-v="-" aria-label="負號">−</button>${[1, 2, 3].map(n => `<button data-k="n" data-v="${n}">${n}</button>`).join('')}<button class="go" data-k="go">確定</button><button data-k="n" data-v="0" style="grid-column:span 3">0</button></div>`}
+      <div id="fb" aria-live="polite"></div>${test ? '' : `<div class="helps" id="hp"><button class="btn sm lite" data-k="ask">這題在問什麼？</button><button class="btn sm yel" data-k="hint">給我提示</button></div>`}`, act);
+    const inp = b.querySelector('#ans'), fb = b.querySelector('#fb');
+    if (inp) { if (!coarse()) inp.focus({ preventScroll: true }); inp.oninput = () => inp.value = inp.value.replace(/[^0-9０-９-]/g, ''); inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); done ? end(true) : act('go'); } }; }
+    if (S.set.voice) speak(q.text);
+    const show = (t, c) => { fb.innerHTML = talk(t, c); fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (S.set.voice) speak([].concat(t).join('。')); };
+    function act(k, v, el) {
+      if (k === 'say') return speak(q.text); if (k === 'next') return end(true); if (k === 'later') { toast('放進錯題本了，準備好再挑戰。'); return end(false); }
+      if (done) return;
+      if (k === 'n') { if (inp.value.length < 7) inp.value += v; return; } if (k === 'del') { inp.value = inp.value.slice(0, -1); return; }
+      if (k === 'ask') return show(q.ask);
+      if (k === 'hint') { if (hints < q.hints.length) hints++; const btn = b.querySelector('[data-k=hint]'); if (hints >= q.hints.length) btn.textContent = '再看一次提示'; return show([`提示 ${hints}：${q.hints[hints - 1]}`]); }
+      if (k === 'ex') return show(['看一個數字不一樣的例子：', q.ex]);
+      let val; if (k === 'pick') val = +v; else if (k === 'go') { const s = inp.value.trim().replace(/[，,\s]/g, '').replace(/[０-９]/g, c => c.charCodeAt(0) - 65296); if (!/^-?\d+$/.test(s)) { show('請先輸入一個數字，再按確定。'); return; } val = +s; } else return;
+      tries++; const ok = val === q.ans;
+      if (test) return end(ok);
+      if (ok) {
+        done = true; sfx.ok(); show([tries === 1 ? '答對了！' : `你沒有放棄，自己找到答案了！`, q.ok, `<b>想一想：</b>${q.ext}`]); b.querySelector('#hp').innerHTML = `<button class="btn" data-k="next">繼續</button>`; b.querySelector('.pad')?.remove(); if (inp) inp.readOnly = true; el?.setAttribute?.('aria-pressed', k === 'pick'); const n = b.querySelector('[data-k=next]'); n.scrollIntoView({ block: 'nearest' }); n.focus({ preventScroll: true });
+      } else {
+        wrong++; sfx.try(); const i = inp || el; i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); if (inp) inp.value = ''; show([pick(['還差一點，再想想看。', '這個想法值得再檢查一次。', '沒關係，錯誤可以告訴我們線索。']), L.diagnose(q, val)], 'try');
+        const hp = b.querySelector('#hp'); if (wrong === 2 && !hp.querySelector('[data-k=ex]')) hp.insertAdjacentHTML('beforeend', '<button class="btn sm lite" data-k="ex">看類似的例子</button>'); if (wrong === 3) hp.insertAdjacentHTML('beforeend', '<button class="btn sm lite" data-k="later">先放進錯題本</button>');
+      }
+    }
+  });
+}
+// ---------- 付錢／找零托盤 ----------
+const CASH = [1000, 500, 100, 50, 10, 5, 1];
+const bill = (v, k) => `<button class="${v >= 100 ? 'bill' : 'coinb'} b${v}" data-k="${k}" data-v="${v}" aria-label="${v} 元">${v}</button>`;
+function tray(sh, { text, target, exact, max, showSum, head = '' }) {
+  return new Promise(res => {
+    let t = [], tries = 0, wrong = 0, hints = 0, done = false, ended = false; const sum = () => t.reduce((a, b) => a + b, 0);
+    const q = { skill: 'change', level: S.level }, end = (ok, closed) => { if (ended) return; ended = true; if (exact) L.record(q, { tries, wrong, hints, solved: ok }); res({ ok, closed, sum: sum() }); };
+    sh.closed(() => end(done, true));
+    sh.set(`${head}<p class="qt">${text}</p><div class="tray" id="tr"></div><p id="sm" class="lab" style="text-align:center"></p><div class="wal">${CASH.filter(v => !max || v <= 1000).map(v => bill(v, 'add')).join('')}</div><div id="fb" aria-live="polite"></div><div class="row"><button class="btn grow" data-k="go">${exact ? '交給客人' : '付錢'}</button><button class="btn sm lite" data-k="clr">清空</button>${exact ? '<button class="btn sm yel" data-k="hint">給我提示</button>' : ''}<span id="lt"></span></div>`, (k, v) => {
+      const fb = sh.b.querySelector('#fb'); if (done) return;
+      if (k === 'add') { if (t.length < 30) t.push(+v); sfx.coin(); draw(); } if (k === 'rm') { t.splice(t.indexOf(+v), 1); draw(); } if (k === 'clr') { t = []; draw(); }
+      if (k === 'later') { toast('店員來幫忙了，這題放進錯題本。'); return end(false); }
+      if (k === 'hint') { const h = ['先想：客人付的錢，比商品總價多了多少？', '從總價往上數到客人付的錢。先湊到整十，再湊到整百。', '找錢時，從最大的面額開始拿，一張一張數。']; fb.innerHTML = talk(h[Math.min(hints, 2)]); hints++; }
+      if (k === 'go') {
+        const s = sum(); if (!t.length) { fb.innerHTML = talk('先點下面的鈔票或硬幣，放到托盤上。'); return; }
+        if (!exact) { if (s < target) { sfx.try(); fb.innerHTML = talk('這些錢還不夠付，再加一些看看。', 'try'); return; } if (s > max) { sfx.try(); fb.innerHTML = talk(`你的錢包只有 ${max} 元，換個面額試試。`, 'try'); return; } done = true; sfx.coin(); return end(true); }
+        tries++; if (s === target) { done = true; sfx.ok(); return end(true); } wrong++; sfx.try(); fb.innerHTML = talk(s > target ? '好像找太多了，店裡會少錢喔。從總價開始往上數一次。' : '好像找得不夠，客人會少拿到錢。再數一次托盤。', 'try'); if (wrong === 3) sh.b.querySelector('#lt').innerHTML = '<button class="btn sm lite" data-k="later">請店員幫忙</button>';
+      }
+    });
+    const draw = () => { sh.b.querySelector('#tr').innerHTML = t.slice().sort((a, b) => b - a).map(v => bill(v, 'rm')).join('') || '<span class="note">點鈔票和硬幣放進來，再點一次可以拿回去</span>'; sh.b.querySelector('#sm').textContent = showSum ? `托盤裡有 ${sum()} 元` : `托盤裡有 ${t.length} 個，數數看是多少元`; }; draw();
+  });
+}
+
+// ---------- 任務、印章 ----------
+function progress(id, n = 1) {
+  const t = S.tasks.find(t => t.id === id); if (!t || t.done) return save(); t.p += n;
+  if (t.p >= (TASKS[id].n || 1)) { t.done = true; S.tasksDone++; stamp(1, `完成任務：${TASKS[id].name}`); if (S.tasks.every(t => t.done)) setTimeout(() => stamp(1, '今天三個任務都完成了'), 2800); } save();
+}
+function stamp(n, why) { S.stamps += n; sfx.stamp(); toast(`${why}，得到 ${n} 個印章！`, 3200); if (S.stamps % 5 === 0 && S.coupons.length < 4) S.coupons.push(st.newCoupon()); save(); }
+
+// ---------- HUD ----------
+let trackOpen = innerWidth > 760, gotOf = id => (S.cart[id] || 0) + (S.list.got?.[id] || 0);
+const freeOk = () => !S.list.free || [...Object.keys(S.cart), ...Object.keys(S.list.got || {})].some(id => P[id].zone === S.list.free && !S.list.items.some(i => i.id === id));
+export function hud() {
+  if (!W) return; const mgr = S.role !== 'customer';
+  $('h-money').textContent = nt(mgr ? S.cash : S.wallet);
+  const h = Math.floor(S.clock / 60), m = String(Math.floor(S.clock % 60)).padStart(2, '0'); $('h-clock').innerHTML = `${I(S.weather)}<span>第 ${S.day} 天</span><span class="w">${h}:${m}</span>`;
+  $('h-cart').hidden = mgr; $('h-cart').innerHTML = `${I('cart')}<span class="t">購物車</span><em>${cartCount()}</em>`; $('h-cart').setAttribute('aria-label', `購物車，${cartCount()} 件`);
+  const tr = $('track');
+  if (S.role === 'customer') {
+    const it = S.list.items, n = it.filter(i => gotOf(i.id) >= i.n).length + (S.list.free && freeOk() ? 1 : 0), all = it.length + (S.list.free ? 1 : 0);
+    tr.innerHTML = `<button data-act="track" aria-expanded="${trackOpen}">${I('list')}<span>${S.list.done ? '清單完成了' : '今日清單'}</span><b>${n}/${all}</b>${I('down')}</button>${trackOpen ? `<ul>${it.map(i => `<li class="${gotOf(i.id) >= i.n ? 'ok' : ''}"><button data-act="goto" data-id="${i.id}">${img(i.id)}${P[i.id].name}<b>${qty(i.id, i.n)}</b></button></li>`).join('')}${S.list.free ? `<li class="${freeOk() ? 'ok' : ''}"><button data-act="gozone" data-id="${S.list.free}">${I('star')}${ZONES[S.list.free].name}自選<b>1 樣</b></button></li>` : ''}<p>今日預算 ${S.list.budget} 元，點商品會帶你走過去</p></ul>` : ''}`;
+  } else if (S.role === 'cashier') tr.innerHTML = `<button data-act="register">${I('scan')}<span>${W.front ? '有客人在等，開始收銀' : '等客人走過來'}</span><b>${S.served}</b></button>`;
+  else { const low = PRODUCTS.filter(p => S.stock[p.id] < 5).length; tr.innerHTML = `<button data-act="office">${I('box')}<span>快缺貨的商品</span><b>${low}</b></button>`; }
+  const D = [['roles', 'swap', '身分'], ['tasks', 'star', '任務'], ['kitchen', 'pot', '廚房'], ['office', 'store', '店務'], ['tutor', 'talk', '算算'], ['report', 'chart', '成效']], left = S.tasks.some(t => !t.done);
+  if (!$('dock').children.length) $('dock').innerHTML = D.map(([a, i, t]) => `<button data-act="${a}" class="${a === 'tutor' ? 'main' : ''}">${I(i)}${t}<i class="dot" hidden></i></button>`).join('');
+  $('dock').children[1].querySelector('.dot').hidden = !left && !REWARDS.some(r => S.stamps >= r.n && !S.claimed.includes(r.id));
+}
+function card(s) {
+  const c = $('card'); c.hidden = !s || !!sheet; if (c.hidden) return;
+  if (s.kind === 'bay') {
+    const p = P[s.id], sale = S.sale[p.id], n = S.cart[p.id] || 0, left = S.stock[p.id] - n;
+    c.innerHTML = `${img(p.id)}<div class="grow"><h3>${p.name}</h3><p>${sale ? `<span class="saletag">${saleText(p.id)}</span> ` : ''}${S.role === 'manager' ? `成本 ${p.cost} 元，庫存 ${S.stock[p.id]}` : `庫存 ${left} ${p.unit}`}</p></div><div class="price">${S.price[p.id]} 元</div>${S.role === 'customer' ? (n ? `<div class="step"><button data-act="sub" data-id="${p.id}" aria-label="減少">−</button><b>${n}</b><button data-act="add" data-id="${p.id}" aria-label="增加" ${left < 1 ? 'disabled' : ''}>+</button></div>` : `<button class="btn" data-act="add" data-id="${p.id}" ${left < 1 ? 'disabled' : ''}>${left < 1 ? '賣完了' : '放進購物車'} <span class="kbd">E</span></button>`) : S.role === 'manager' ? `<button class="btn" data-act="restock" data-id="${p.id}">補貨 <span class="kbd">E</span></button>` : ''}`;
+  } else { const o = { checkout: ['收銀台', cartCount() ? '商品都選好了嗎？' : '購物車還是空的', 'checkout', '結帳', 'cart'], register: ['收銀崗位', W.front ? '客人準備好了' : '客人正在挑東西', 'register', '開始收銀', 'scan'], kitchen: ['我的廚房', '用買回來的食材做料理', 'kitchen', '做料理', 'pot'], office: ['店長辦公桌', '進貨、定價、排班、佈置', 'office', '打開', 'store'] }[s.kind]; c.innerHTML = `<span style="color:var(--red);font-size:30px">${I(o[4])}</span><div class="grow"><h3>${o[0]}</h3><p>${o[1]}</p></div><button class="btn red" data-act="${o[2]}">${o[3]} <span class="kbd">E</span></button>`; }
+}
+function addCart(id, d) { const n = (S.cart[id] || 0) + d; if (d > 0 && n > S.stock[id]) return toast('架上沒有更多了'); if (n > 0) S.cart[id] = n; else delete S.cart[id]; sfx.pop(); W.refreshCart(); save(); hud(); card(W.sel); }
+
+// ---------- 開始、角色設定 ----------
+export function title(saved) { $('startbtns').innerHTML = saved ? `<button class="btn big red" data-act="resume">繼續遊戲</button><button class="btn big lite" data-act="new">重新開始</button>` : `<button class="btn big red" data-act="new">開始遊戲</button>`; }
+function enter() { document.body.dataset.screen = 'play'; close(true); W.role(); W.mode('play'); W.weather(); W.refreshCart(); hud(); }
+async function newGame() {
+  if (S.started) { const sh = open('重新開始？'), a = await choose(sh, `<p class="big">之前的進度和學習紀錄都會清除，沒辦法復原。</p><div class="row"><button class="btn red" data-k="y">清除並重新開始</button><button class="btn lite" data-k="n">先不要</button></div>`); if (a !== 'y') { sh.alive && close(); return; } st.reset(); W.build(); W.dress(); }
+  const sh = open('選擇程度', 'half'), lv = await choose(sh, `<p class="note">不知道選哪個沒關係，之後可以在設定裡更改。</p>${levels()}`); if (!lv) return; S.level = +lv;
+  avatar('下一步', () => { close(true); roles(true); });
+}
+const levels = () => `<div class="opts" style="grid-template-columns:1fr">${Object.entries(LEVELS).map(([k, l]) => `<button class="opt role" data-k="lv" data-v="${k}" aria-pressed="${S.started && S.level == k}"><span><span class="big">${l.name}</span>（${l.sub}）<small>${l.desc}</small></span></button>`).join('')}</div>`;
+function avatar(btn, done) {
+  const sh = open('打造你的角色', 'half'), a = S.avatar; W.mode('look');
+  const o = (k, m) => `<div class="opts">${Object.entries(m).map(([v, t]) => `<button class="opt" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${t}</button>`).join('')}</div>`, sw = (k, cs, n) => `<div class="sw">${cs.map((c, i) => `<button data-k="${k}" data-v="${c}" style="background:${c}" aria-pressed="${a[k] === c}" aria-label="${n} ${i + 1}"></button>`).join('')}</div>`;
+  const draw = () => { const y = sh.b.scrollTop, hats = { '': '不戴', ...Object.fromEntries(REWARDS.filter(r => r.kind === 'hat' && S.claimed.includes(r.id)).map(r => [r.id, r.name])) }; sh.set(`<div><p class="lab">性別</p>${o('gender', { girl: '女生', boy: '男生', any: '不指定' })}</div><div><p class="lab">髮型</p>${o('hair', HAIR)}</div><div><p class="lab">髮色</p>${sw('hairc', HAIRC, '髮色')}</div><div><p class="lab">服裝</p>${o('outfit', OUTFITS)}</div><div><p class="lab">衣服顏色</p>${sw('cloth', CLOTHC, '衣服顏色')}</div><div><p class="lab">膚色</p>${sw('skin', SKIN, '膚色')}</div>${Object.keys(hats).length > 1 ? `<div><p class="lab">配件</p>${o('hat', hats)}</div>` : ''}<div class="foot"><button class="btn big" data-k="ok">${btn}</button></div>`, (k, v) => { if (k === 'ok') return done(); a[k] = v; if (k === 'gender' && !S.started) Object.assign(a, v === 'boy' ? { hair: 'short', outfit: 'hoodie' } : v === 'girl' ? { hair: 'bob', outfit: 'overall' } : { hair: 'curly', outfit: 'stripe' }); sfx.pop(); W.dress(); save(); draw(); }); sh.b.scrollTop = y; }; draw();
+}
+async function roles(first) {
+  const sh = open('今天想當誰？', 'half'), r = await choose(sh, `<div class="opts" style="grid-template-columns:1fr">${Object.entries(ROLES).map(([k, o]) => `<button class="opt role" data-k="r" data-v="${k}" aria-pressed="${!first && S.role === k}">${I(o.icon)}<span><span class="big">${o.name}</span><small>${o.desc}</small></span></button>`).join('')}</div>${first ? '' : '<button class="btn lite" data-k="av" data-v="avatar">換造型</button>'}`);
+  if (!r) return; if (r === 'avatar') return avatar('換好了', () => close());
+  S.role = r; if (first) { S.started = true; st.newDay(); W.drawTags(); W.refreshStock(); enter(); return intro(); } save(); enter(); toast({ customer: '你是購物顧客，照清單採買吧！', cashier: '你是收銀員，客人會來排隊結帳。', manager: '你是店長，看看哪些商品快賣完了。' }[r]);
+}
+async function intro() {
+  const sh = open('歡迎來到小小超市', 'half'), a = await choose(sh, `${talk(['嗨，我是算算！我會陪你一起想數學。', '先做 8 題小測驗，讓我知道你現在會什麼。答錯沒關係，不會扣分。'])}<ul class="guide">${coarse() ? '<li>左下角搖桿：走路</li><li>拖曳畫面：轉動視角；點地板或商品：走過去</li>' : '<li>W A S D 或方向鍵：走路；Q、R：轉視角；F：放下或推車</li><li>拖曳畫面轉視角，點地板或商品會走過去</li><li>走近商品後按 E 互動</li>'}</ul><div class="row"><button class="btn" data-k="t">先做前測</button><button class="btn lite" data-k="p">直接開始玩</button></div>`); if (a === 't') return test('pre'); if (a) close();
+}
+
+// ---------- 顧客：購物車與結帳 ----------
+function cartSheet() {
+  const sh = open('購物車', 'half'), draw = () => { const ls = lines(S.cart); sh.set(ls.length ? `<ul class="items">${ls.map(l => `<li>${img(l.id)}<div class="g"><b>${l.name}</b><small>${S.sale[l.id] ? `原價 ${l.full} 元，${saleText(l.id)}` : `每${l.unit} ${l.price} 元`}</small></div><div class="step"><button data-k="sub" data-v="${l.id}" aria-label="減少">−</button><b>${l.n}</b><button data-k="add" data-v="${l.id}" aria-label="增加">+</button></div></li>`).join('')}</ul>${talk(`今天的預算是 ${S.list.budget} 元。先在心裡估一估，全部大約要多少錢？`)}<button class="btn red big" data-k="go">走去收銀台</button>` : `${talk('購物車還是空的。走近貨架，商品出現黃框後就能放進來。')}`, (k, v) => { if (k === 'go') { close(); W.goSpot('checkout'); return; } addCart(v, k === 'add' ? 1 : -1); draw(); }); }; draw();
+}
+async function checkout() {
+  if (!cartCount()) return toast('購物車還是空的喔');
+  const sh = open('結帳'), saleL = lines(S.cart).find(l => S.sale[l.id]);
+  if (saleL) { const r = await ask(sh, L.qSale(saleL.name, saleL.full, S.sale[saleL.id])); if (r.closed) return; }
+  const ls = lines(S.cart), t = total(ls); let r = await ask(sh, L.qTotal(ls)); if (r.closed) return; const helped = !r.solved;
+  let pay = t, used = null; const ok = S.coupons.map((c, i) => [c, i]).filter(([c]) => t >= c.min);
+  if (S.coupons.length) { const a = await choose(sh, `<h3>要用優惠券嗎？</h3><p class="note">看看這次的總價有沒有達到門檻。</p><div class="opts" style="grid-template-columns:1fr">${S.coupons.map((c, i) => `<button class="opt" data-k="c" data-v="${i}">${couponText(c)}</button>`).join('')}<button class="opt" data-k="c" data-v="no">這次不用</button></div><div id="fb"></div>`); if (a === null) return; if (a !== 'no') { const c = S.coupons[+a]; if (t < c.min) { toast(`還沒有滿 ${c.min} 元，這張券留著下次用。`, 3500); } else { r = await ask(sh, L.qCoupon(t, c)); if (r.closed) return; pay = couponPay(c, t); used = +a; } } }
+  if (pay > S.wallet) { sh.set(`${talk(['這次要付的錢，比你錢包裡的多。', '想一想：哪些是清單上需要的？哪些可以先放回去？'], 'try')}<button class="btn" data-k="b">回去調整購物車</button>`, () => cartSheet()); return; }
+  const m = await choose(sh, `<h3>要用什麼方式付錢？</h3><div class="opts" style="grid-template-columns:1fr"><button class="opt role" data-k="m" data-v="cash"><span class="coin"></span><span>現金<small>自己拿鈔票和硬幣，再算找零</small></span></button><button class="opt role" data-k="m" data-v="phone">${I('scan')}<span>行動支付<small>馬上從錢包扣款，要注意剩下多少</small></span></button><button class="opt role" data-k="m" data-v="credit">${I('list')}<span>信用卡<small>先買後付，月底要繳帳單</small></span></button></div><p class="note">這是遊戲裡的模擬付款，不需要輸入任何真實資料。</p>`); if (!m) return;
+  const have = S.wallet;
+  if (m === 'cash') { const p = await tray(sh, { text: `${helped ? '總價請店員告訴你：' : ''}要付 ${pay} 元。請從錢包拿錢。`, target: pay, max: S.wallet, showSum: true }); if (p.closed) return; if (p.sum > pay) { r = await ask(sh, L.qChange(pay, p.sum)); if (r.closed) return; } else toast('剛剛好，不用找零！'); }
+  if (m === 'phone') { r = await ask(sh, L.qRemain(have, pay, `手機錢包有 ${have} 元，付了 ${pay} 元。剩下多少元？`), { head: `<p class="note">付款完成。手機畫面顯示餘額：？</p>` }); if (r.closed) return; }
+  if (m === 'credit') { const old = S.level === 1 ? 10 : int(5, 30) * 10, q = L.qTotal([{ name: '之前刷卡', price: old, n: 1, unit: '筆' }, { name: '這次購物', price: pay, n: 1, unit: '筆' }]); r = await ask(sh, { ...q, text: '信用卡是先買後付。月底的帳單一共是多少元？', ok: '刷卡不是免費，每一筆都要還。遊戲會先幫你把這次的錢留起來繳帳單。', ext: '如果忘記準時繳帳單，會多付利息。你會怎麼提醒自己？' }); if (r.closed) return; }
+  // 完成交易
+  S.wallet -= pay; S.cash += pay; if (used !== null) S.coupons.splice(used, 1); const g = S.list.got ||= {}; S.list.spent = (S.list.spent || 0) + pay;
+  for (const l of ls) { S.pantry[l.id] = (S.pantry[l.id] || 0) + l.n; S.stock[l.id] -= l.n; g[l.id] = (g[l.id] || 0) + l.n; } S.cart = {}; W.refreshCart(); W.refreshStock();
+  const all = S.list.items.every(i => (g[i.id] || 0) >= i.n) && freeOk(), inB = S.list.spent <= S.list.budget, was = S.list.done; if (all && inB) S.list.done = true; save();
+  sfx.coin(); sh.title('購物完成'); sh.set(`<div class="done"><p>今天預算 ${S.list.budget} 元，已經花了</p><p class="n">${S.list.spent} 元</p></div>${talk(S.list.done ? ['清單買齊了，也沒有超過預算！', '剩下的錢可以在「任務」裡結束今天時存進撲滿。'] : all ? ['清單買齊了，不過超過了今天的預算。', '下次先估算總價，再決定要不要多買。'] : ['這次買好了。清單上還有東西沒買到，可以繼續逛。'])}<p class="note">食材已經放進「我的廚房」。</p><button class="btn" data-k="ok">好</button>`, () => close());
+  if (S.list.done && !was) progress('list');
+}
+
+// ---------- 收銀員 ----------
+async function register() {
+  if (S.role !== 'cashier') return; const sh = open('收銀台', 'half'); W.mode('cash'); let poll; sh.closed(() => { clearInterval(poll); W.setBelt(); W.mode('play'); });
+  while (sh.alive) {
+    if (!W.front) { sh.set(`${talk('客人還在挑東西，等他走到櫃台前面。')}`); await new Promise(r => { sh.closed(r); poll = setInterval(() => { if (W.front) { clearInterval(poll); r(); } }, 300); }); if (!sh.alive) return; }
+    const n = W.front, ls = lines(Object.fromEntries(n.items.map(i => [i.id, i.n]))), seen = new Set(); W.setBelt(ls);
+    const scan = await new Promise(r => { sh.closed(() => r(0)); const draw = () => { sh.set(`${talk('歡迎光臨！請點每一樣商品，掃描條碼。')}<ul class="items">${ls.map((l, i) => `<li>${img(l.id)}<div class="g"><b>${l.name}</b><small>${seen.has(i) ? `每${l.unit} ${l.price} 元` : '還沒掃描'}</small></div><b>${l.n} ${l.unit}</b><button class="btn sm ${seen.has(i) ? 'lite' : 'red'}" data-k="s" data-v="${i}" ${seen.has(i) ? 'disabled' : ''}>${seen.has(i) ? '好了' : '掃描'}</button></li>`).join('')}</ul>`, (k, v) => { seen.add(+v); sfx.scan(); if (seen.size === ls.length) setTimeout(() => r(1), 350); draw(); }); }; draw(); }); if (!scan) return;
+    const t = total(ls); let r = await ask(sh, L.qTotal(ls)); if (r.closed) return; let pay = t;
+    if (S.level > 1 && t >= 200 && Math.random() < .45) { const c = S.level === 2 ? { min: 200, off: 20 } : { min: 200, rate: 9 }; r = await ask(sh, L.qCoupon(t, c), { head: talk('客人說：我有一張優惠券！', 'me') }); if (r.closed) return; pay = couponPay(c, t); }
+    const up = [50, 100, 200, 300, 500, 1000, 1500, 2000].filter(v => v >= pay), paid = S.level === 3 && pay % 10 && Math.random() < .4 ? up[0] + pay % 10 : S.level === 1 ? (pay <= 50 ? 50 : 100) : pick(up.slice(0, 2));
+    if (paid > pay) { const c = await tray(sh, { text: `總共 ${pay} 元，客人付了 ${paid} 元。請找零。`, target: paid - pay, exact: true, showSum: S.level === 1, head: talk(`客人說：這裡是 ${paid} 元。`, 'me') }); if (c.closed) return; } else toast('客人付得剛剛好，不用找零。');
+    W.setBelt(); W.serve(n); S.served++; S.cash += pay; ls.forEach(l => S.stock[l.id] = Math.max(0, S.stock[l.id] - l.n)); W.refreshStock(); progress('cashier'); hud();
+    const a = await choose(sh, `<div class="done"><p>今天服務了</p><p class="n">${S.served} 位客人</p></div>${talk('客人說：謝謝你，算得很仔細！')}<div class="row"><button class="btn" data-k="m">下一位客人</button><button class="btn lite" data-k="q">先休息</button></div>`); if (a !== 'm') { if (sh.alive) close(); return; }
+  }
+}
+
+// ---------- 店長 ----------
+async function restock(id) {
+  const p = P[id], room = 24 - S.stock[id]; if (room < 2) return toast('這一格已經放滿了');
+  const sh = open(`補貨：${p.name}`, 'half'), ns = [...new Set((S.level === 1 ? [3, 5, 8] : S.level === 2 ? [5, 8, 9] : [6, 12, 18]).map(n => Math.min(n, room)))], n = +await choose(sh, `<div class="item">${img(id)}<div class="g"><b>現在庫存 ${S.stock[id]} ${p.unit}</b><small class="note"> 成本 ${p.cost} 元，售價 ${S.price[id]} 元</small></div></div><h3>要進多少？</h3><div class="opts">${ns.map(n => `<button class="opt" data-k="n" data-v="${n}">${n} ${p.unit}</button>`).join('')}</div>`); if (!n) return;
+  if (n * p.cost > S.cash) return sh.set(talk('店裡的現金不夠付進貨的錢。先賣掉一些商品再來。', 'try'));
+  const r = await ask(sh, L.qOrder(p, n, S.level)); if (r.closed && !r.solved) return; S.cash -= n * p.cost; S.stock[id] += n; S.restocked = S.day; W.refreshStock(); save(); toast(`${p.name}補好了`); if (!r.closed) close();
+}
+const EXPECT = () => [30, 50, 40].map(n => Math.round(n * (S.weather === 'rain' ? .8 : S.weather === 'cloud' ? .9 : 1)));
+function office(tab = 'stock') {
+  const sh = open('店長辦公桌', 'tall'); let selZ = null; const T = { stock: '庫存與定價', shift: '排班', biz: '營業', look: '賣場佈置' };
+  const draw = keep => {
+    const y = sh.b.scrollTop, ex = EXPECT(), used = Object.values(S.shifts).flat().reduce((a, b) => a + b, 0); let h = `<div class="tabs">${Object.entries(T).map(([k, t]) => `<button data-k="tab" data-v="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div>`;
+    if (tab === 'stock') h += `<p>店裡現金 <b>${nt(S.cash)}</b>。定價太高客人會少買，太低就賺不到錢。</p><button class="btn yel" data-k="auto">請員工把其他商品補到 12 個</button><ul class="items">${PRODUCTS.slice().sort((a, b) => S.stock[a.id] - S.stock[b.id]).map(p => `<li style="flex-wrap:wrap">${img(p.id)}<div class="g"><b>${p.name}</b><small ${S.stock[p.id] < 5 ? 'style="color:var(--red);font-weight:700"' : ''}>庫存 ${S.stock[p.id]}，成本 ${p.cost} 元</small></div><div class="step"><button data-k="pd" data-v="${p.id}" aria-label="降價">−</button><b>${S.price[p.id]}</b><button data-k="pu" data-v="${p.id}" aria-label="漲價">+</button></div><button class="btn sm" data-k="re" data-v="${p.id}">補貨</button></li>`).join('')}</ul>`;
+    if (tab === 'shift') h += `<p>每位員工一班可以服務 25 位客人，薪資 160 元，一天最多兩班。</p><div class="shift"><span></span>${PERIODS.map((p, i) => { const c = STAFF.filter(([k]) => S.shifts[k][i]).length * 25; return `<span>${p}<small>預計 ${ex[i]} 位</small><small style="color:${c >= ex[i] ? 'var(--green)' : 'var(--red)'};font-weight:700">可服務 ${c} 位</small></span>`; }).join('')}${STAFF.map(([k, n]) => `<span>${n}</span>${[0, 1, 2].map(i => `<button data-k="sh" data-v="${k}:${i}" aria-pressed="${!!S.shifts[k][i]}">${S.shifts[k][i] ? '上班' : '休息'}</button>`).join('')}`).join('')}</div>${talk(ex.every((e, i) => STAFF.filter(([k]) => S.shifts[k][i]).length * 25 >= e) ? `三個時段都夠人手。目前排了 ${used} 班，還能更省嗎？` : '紅字的時段人手不夠，客人可能等太久就離開。')}`;
+    if (tab === 'biz') { const r = S.reports.at(-1); h += S.bizDay === S.day ? `${report(r)}<p class="note">今天已經營業過了。到「任務」結束今天，明天再開店。</p>` : `${talk(['準備好就開店一天。', '客人會看價錢決定買多少，缺貨就買不到。'])}<p>今天${{ sun: '晴天', cloud: '陰天', rain: '下雨' }[S.weather]}，預計 ${ex.reduce((a, b) => a + b)} 位客人。</p><button class="btn red big" data-k="run">開門營業</button>${r ? `<h3>上次的營業結果</h3>${report(r)}` : ''}`; }
+    if (tab === 'look') { const dec = [['plants', '盆栽'], ...REWARDS.filter(r => r.kind === 'deco' && S.claimed.includes(r.id)).map(r => [r.id, r.name])], fl = [['cream', '奶油格子'], ...REWARDS.filter(r => r.kind === 'floor' && S.claimed.includes(r.id)).map(r => [r.id, r.name.replace('地板', '')])]; h += `<div><p class="lab">貨架位置（點兩區就會交換）</p><div class="map">${S.layout.map((z, i) => `<button data-k="z" data-v="${i}" aria-pressed="${selZ === i}" style="background:${ZONES[z].color}">${ZONES[z].name}</button>`).join('')}</div><p class="note">最下面一排靠近收銀台。想想看，常買的東西放哪裡，客人比較方便？</p></div><div><p class="lab">地板</p><div class="opts">${fl.map(([k, t]) => `<button class="opt" data-k="floor" data-v="${k}" aria-pressed="${S.floor === k}">${t}</button>`).join('')}</div></div><div><p class="lab">牆面</p><div class="opts">${[['mint', '薄荷綠'], ['peach', '蜜桃橘'], ['sky', '天空藍']].map(([k, t]) => `<button class="opt" data-k="wall" data-v="${k}" aria-pressed="${S.wall === k}">${t}</button>`).join('')}</div></div><div><p class="lab">裝飾</p><div class="opts">${dec.map(([k, t]) => `<button class="opt" data-k="deco" data-v="${k}" aria-pressed="${!!S.deco[k]}">${t}</button>`).join('')}</div><p class="note">集印章可以換更多地板和裝飾。</p></div>`; }
+    sh.set(h, (k, v) => {
+      if (k === 'tab') { tab = v; return draw(); } if (k === 're') return restock(v); if (k === 'run') return runDay(sh);
+      if (k === 'pu' || k === 'pd') { const p = P[v], lo = Math.ceil(p.cost * .8), hi = p.ref * 2; S.price[v] = Math.max(lo, Math.min(hi, S.price[v] + (k === 'pu' ? 1 : -1))); if (S.price[v] < p.cost) toast('售價比成本低，賣越多虧越多喔'); W.drawTags(); }
+      if (k === 'auto') { if (S.restocked !== S.day) return toast('先自己補一樣商品，再請員工幫忙其他的'); let c = 0; for (const p of PRODUCTS) { const n = 12 - S.stock[p.id]; if (n > 0 && c + n * p.cost <= S.cash) { c += n * p.cost; S.stock[p.id] += n; } } S.cash -= c; W.refreshStock(); toast(c ? `員工補好貨了，進貨花了 ${c} 元` : '不需要補貨'); }
+      if (k === 'sh') { const [a, i] = v.split(':'), s = S.shifts[a]; if (!s[i] && s[0] + s[1] + s[2] >= 2) toast('一天最多上兩班，員工也需要休息'); else s[i] = s[i] ? 0 : 1; }
+      if (k === 'z') { if (selZ === null) selZ = +v; else { const l = S.layout; [l[selZ], l[+v]] = [l[+v], l[selZ]]; selZ = null; W.build(); } } if (k === 'floor' || k === 'wall') { S[k] = v; W.build(); } if (k === 'deco') { S.deco[v] = !S.deco[v]; W.build(); }
+      sfx.pop(); save(); draw(true);
+    }); if (keep) sh.b.scrollTop = y;
+  }; draw();
+}
+const report = r => `<table class="tbl"><tr><td>服務的客人</td><td>${r.served} / ${r.expect} 位</td></tr><tr><td>收入</td><td>${r.rev} 元</td></tr><tr><td>賣出商品的成本</td><td>${r.cost} 元</td></tr><tr><td>員工薪資</td><td>${r.wage} 元</td></tr><tr><td>利潤</td><td><b>${r.known ? r.rev - r.cost - r.wage + ' 元' : '？'}</b></td></tr></table>${r.miss.length ? `<p class="note">缺貨讓客人失望的商品：${r.miss.map(i => P[i].name).join('、')}</p>` : ''}`;
+async function runDay(sh) {
+  const ex = EXPECT(), cap = [0, 1, 2].map(i => STAFF.filter(([k]) => S.shifts[k][i]).length * 25), served = ex.reduce((a, e, i) => a + Math.min(e, cap[i]), 0), expect = ex.reduce((a, b) => a + b), n = cap.reduce((a, b) => a + b) / 25; let rev = 0, cost = 0; const miss = [], sold = [];
+  if (!served) return toast('還沒有人上班，先去排班吧');
+  for (const p of PRODUCTS) { const want = Math.round(int(3, 7) * (p.ref < 50 ? 1.3 : .8) * (p.ref / salePrice(p.id)) ** 1.6 * served / 115), k = Math.min(want, S.stock[p.id]); if (want > k + 1) miss.push(p.id); S.stock[p.id] -= k; rev += k * salePrice(p.id); cost += k * p.cost; if (k) sold.push([p, k]); }
+  const r = { day: S.day, served, expect, rev, cost, wage: n * 160, miss: miss.slice(0, 5), known: false }; S.cash += rev - r.wage; S.reports = [...S.reports, r].slice(-10); S.bizDay = S.day; W.refreshStock(); save();
+  let a;
+  if (S.level === 1) { const [p] = sold.find(([p]) => S.price[p.id] > p.cost && p.ref < 60) || [P.cola]; a = await ask(sh, { ...L.qProfit(S.price[p.id], p.cost), text: `賣出一${p.unit}${p.name}收入 ${S.price[p.id]} 元，成本 ${p.cost} 元。賺了多少元？` }); }
+  else { a = await ask(sh, L.qWage(n, 160), { head: '<h3>今天打烊了，來算帳吧</h3>' }); if (!a.closed) a = await ask(sh, S.level === 3 ? L.qProfit(rev, cost, r.wage) : L.qProfit(rev, cost), { head: report(r) }); }
+  r.known = a.solved; if (S.restocked === S.day) progress('manage'); else toast('營業完成！記得也要補貨，任務才算完成'); save(); if (a.closed) return;
+  const profit = rev - cost - r.wage; sh.set(`<h3>第 ${S.day} 天營業結果</h3>${report(r)}${talk(profit < 0 ? ['今天的支出比收入多，這就是虧損。', '可以檢查：是不是排了太多班？有沒有商品賣得比成本還低？'] : miss.length > 3 ? ['有好幾樣商品缺貨了，客人想買卻買不到。', '明天開店前先補貨，再比較看看結果。'] : ['明天試著只改變一件事，例如調整一種商品的價錢，看看結果有什麼不同。'])}<button class="btn" data-k="b">回到辦公桌</button>`, () => office('stock'));
+}
+
+// ---------- 廚房 ----------
+async function kitchen() {
+  const sh = open('我的廚房', 'tall'), can = r => Object.entries(r.need).every(([id, n]) => (S.pantry[id] || 0) >= n), have = Object.entries(S.pantry).filter(([, n]) => n);
+  const id = await choose(sh, `${have.length ? `<div><p class="lab">冰箱裡的食材</p><div class="row">${have.map(([id, n]) => `<span class="item">${img(id)}${P[id].name} ${n}</span>`).join('')}</div></div>` : talk('冰箱還是空的。當購物顧客買回食材，就能在這裡做料理。')}<ul class="items">${RECIPES.map(r => `<li><div class="g"><b>${r.name}</b>${S.cooked[r.id] ? ` <span class="saletag" style="background:var(--green)">做過 ${S.cooked[r.id]} 次</span>` : ''}<small>${Object.entries(r.need).map(([i, n]) => `${P[i].name} ${S.pantry[i] || 0}/${n}`).join('、')}</small></div><button class="btn sm ${can(r) ? 'red' : ''}" data-k="r" data-v="${r.id}" ${can(r) ? '' : 'disabled'}>${can(r) ? '開始做' : '缺食材'}</button></li>`).join('')}</ul>`); if (!id) return;
+  const r = RECIPES.find(r => r.id === id); sh.title(r.name); const a = await ask(sh, L.qServings(r.per, r.name, P[r.per[0]].name, S.level), { head: '<p class="note">第一步：算好份量</p>' }); if (a.closed) return;
+  const order = r.steps.map((s, i) => i).sort(() => Math.random() - .5); let k = 0;
+  const ok = await new Promise(res => { sh.closed(() => res(0)); const draw = m => sh.set(`<p class="note">第二步：照順序點選步驟</p><h3>${k < 4 ? `第 ${k + 1} 個步驟是什麼？` : '完成了！'}</h3><div class="opts" style="grid-template-columns:1fr">${order.map(i => `<button class="opt" data-k="s" data-v="${i}" aria-pressed="${i < k}" ${i < k ? 'disabled' : ''}>${i < k ? `${i + 1}. ` : ''}${r.steps[i]}</button>`).join('')}</div>${m || ''}`, (x, v) => { if (+v === k) { k++; sfx.pop(); draw(); if (k === 4) setTimeout(() => res(1), 500); } else { sfx.try(); draw(talk('先想想看：做這一步之前，要先完成什麼？', 'try')); } }); draw(); }); if (!ok) return;
+  for (const [i, n] of Object.entries(r.need)) S.pantry[i] -= n; const first = !S.cooked[r.id]; S.cooked[r.id] = (S.cooked[r.id] || 0) + 1; save(); sfx.ok(); if (first) stamp(1, `第一次做出${r.name}`); progress('cook');
+  sh.set(`<div class="done"><p>上菜囉</p><p class="n">${r.name}</p></div>${talk('在家做料理時，刀子、爐火和烤箱都要請大人幫忙。')}<div class="row"><button class="btn" data-k="m">再做一道</button><button class="btn lite" data-k="q">關上廚房</button></div>`, k => k === 'm' ? kitchen() : close());
+}
+
+// ---------- 每日任務、集章、撲滿 ----------
+function tasks() {
+  const sh = open('每日任務與集章', 'tall'), draw = () => {
+    const page = Math.floor(S.stamps / 10) * 10, G = GOALS[S.goal];
+    sh.set(`<h3>第 ${S.day} 天的任務</h3><ul class="items">${S.tasks.map(t => `<li><span style="color:${t.done ? 'var(--green)' : 'var(--line)'};font-size:24px">${I(t.done ? 'check' : 'star')}</span><div class="g"><b>${TASKS[t.id].name}</b><small>${t.done ? '完成了' : `${Math.min(t.p, TASKS[t.id].n || 1)} / ${TASKS[t.id].n || 1}${TASKS[t.id].role && TASKS[t.id].role !== S.role ? `，要切換成${ROLES[TASKS[t.id].role].name}` : ''}`}</small></div>${t.done ? '' : `<button class="btn sm" data-k="go" data-v="${t.id}">前往</button>`}</li>`).join('')}</ul><button class="btn yel" data-k="end">結束今天，存錢</button>
+      <h3>集章卡（一共 ${S.stamps} 個）</h3><div class="stamps">${Array.from({ length: 10 }, (_, i) => `<i class="${page + i < S.stamps ? 'on' : ''}">${page + i < S.stamps ? I('star') : page + i + 1}</i>`).join('')}</div><ul class="items">${REWARDS.map(r => { const c = S.claimed.includes(r.id), ok = S.stamps >= r.n; return `<li><div class="g"><b>${r.name}</b><small>${r.n} 個印章${c ? `，在「${r.kind === 'hat' ? '身分，換造型' : '店務，賣場佈置'}」使用` : ''}</small></div><button class="btn sm ${ok && !c ? 'red' : ''}" data-k="claim" data-v="${r.id}" ${ok && !c ? '' : 'disabled'}>${c ? '已領取' : ok ? '領取' : '還差 ' + (r.n - S.stamps)}</button></li>`; }).join('')}</ul>
+      <h3>撲滿</h3><p>已經存了 <b>${nt(S.bank)}</b>，目標是${G.name}（${nt(G.cost)}）。</p><div class="meter"><i style="width:${Math.min(100, S.bank / G.cost * 100)}%"></i></div><div class="opts two">${GOALS.map((g, i) => `<button class="opt" data-k="goal" data-v="${i}" aria-pressed="${i === S.goal}">${g.name}<small>${nt(g.cost)}</small></button>`).join('')}</div>${S.coupons.length ? `<h3>我的優惠券</h3><div class="row">${S.coupons.map(c => `<span class="saletag">${couponText(c)}</span>`).join('')}</div>` : ''}`, async (k, v) => {
+        if (k === 'claim') { S.claimed.push(v); const r = REWARDS.find(r => r.id === v); if (r.kind === 'hat') { S.avatar.hat = v; W.dress(); } if (r.kind === 'floor') { S.floor = v; W.build(); } if (r.kind === 'deco') { S.deco[v] = true; W.build(); } sfx.stamp(); save(); toast(`換到${r.name}了！`); draw(); }
+        if (k === 'goal') { S.goal = +v; save(); draw(); } if (k === 'end') endDay();
+        if (k === 'go') { if (v === 'quiz') return practice(); if (v === 'cook') { close(); return kitchen(); } const role = TASKS[v].role; if (S.role !== role) { S.role = role; save(); enter(); } else close(); toast({ list: '看左上角的清單，點商品就會帶你過去', cashier: '客人走到櫃台後，按「開始收銀」', manage: '先補貨，再到辦公桌的「營業」開店' }[v], 4000); if (v === 'manage') office('stock'); }
+      });
+  }; draw();
+}
+async function endDay() {
+  const sh = open('今天辛苦了', 'half'), max = S.wallet, G = GOALS[S.goal]; let v = Math.floor(max / 20) * 10;
+  if (max > 0) {
+    const go = await new Promise(r => { sh.closed(() => r(0)); sh.set(`<h3>錢包剩下 ${max} 元</h3><p>要存多少進撲滿？留下來的明天可以用。</p><input type="range" id="sv" min="0" max="${max}" step="${max >= 10 ? 5 : 1}" value="${v}" aria-label="存入金額"><div class="kpis"><div><span>存進撲滿</span><b id="s1"></b></div><div><span>留在錢包</span><b>？</b></div></div><button class="btn" data-k="ok">就這樣分配</button>`, () => r(1)); const i = sh.b.querySelector('#sv'), up = () => sh.b.querySelector('#s1').textContent = (v = +i.value) + ' 元'; i.oninput = up; up(); }); if (!go) return;
+    if (v) { const r = await ask(sh, L.qRemain(max, v, `有 ${max} 元，存進撲滿 ${v} 元。錢包還剩多少元？`)); if (r.closed) return; S.wallet -= v; S.bank += v; save(); }
+  }
+  const hit = S.bank >= G.cost; if (hit) { S.bank -= G.cost; S.goal = (S.goal + 1) % GOALS.length; stamp(1, `存到${G.name}了`); }
+  const d = S.tasks.filter(t => t.done).length, a = await choose(sh, `<div class="done"><p>第 ${S.day} 天完成</p><p class="n">${d} / 3 個任務</p></div>${talk(hit ? `你用自己存的錢，實現了「${G.name}」的目標！` : [`撲滿現在有 ${S.bank} 元。`, `算算看，離${G.name}的 ${G.cost} 元還差多少？`])}<button class="btn big" data-k="n">迎接第 ${S.day + 1} 天</button>`);
+  if (!a) return; st.newDay(); W.drawTags(); W.refreshStock(); W.refreshCart(); W.weather(); close(); toast(`第 ${S.day} 天開始，今日預算 ${S.list.budget} 元`, 3600);
+}
+
+// ---------- 學習助理「算算」 ----------
+function tutorSheet() {
+  const sh = open('學習助理 算算', 'tall'), log = [talk(['嗨！想問什麼都可以，例如「什麼是打折」。', '我會陪你想，但不會直接說答案。'])];
+  const quick = ['什麼是預算？', '怎麼算找零？', S.level > 1 ? '打 8 折是什麼意思？' : '特價是什麼？', '利潤是什麼？', '我不會，好難'];
+  const draw = () => { sh.set(`<button class="btn yel big" data-k="prac">${I('star')}數學練習</button><div class="chat">${log.join('')}</div><div class="helps">${quick.map(q => `<button class="btn sm lite" data-k="q" data-v="${q}">${q}</button>`).join('')}</div><form class="say"><input id="msg" maxlength="60" placeholder="打字問算算" autocomplete="off" aria-label="問題"><button class="btn">送出</button></form><p class="note">本機教材示範模式：回答來自遊戲內建教材，不連線、不傳送你輸入的內容，也不會記下來。</p>`, (k, v) => k === 'prac' ? practice() : say(v)); sh.b.onsubmit = e => { e.preventDefault(); const v = sh.b.querySelector('#msg').value.trim(); if (v) say(v); }; };
+  const say = t => { const a = L.tutor(t); log.push(talk(esc(t), 'me'), talk(a)); while (log.length > 9) log.shift(); draw(); sh.b.querySelector('.chat').lastElementChild.scrollIntoView({ block: 'center' }); if (S.set.voice) speak([].concat(a).join('。')); }; draw();
+}
+async function practice() {
+  const sh = open('數學練習', 'tall'), w = S.wrong.length, v = await choose(sh, `<p>選一種題型，一次 5 題。</p>${w ? `<button class="btn red" data-k="k" data-v="wrong">複習錯題本（${w} 種）</button>` : ''}<button class="btn" data-k="k" data-v="mix">綜合練習</button><div class="opts two">${Object.entries(L.SKILLS).map(([k, s]) => `<button class="opt" data-k="k" data-v="${k}">${s.name}<small>${L.status(S.log[k])}</small></button>`).join('')}</div>`); if (!v) return;
+  const ks = Object.keys(L.SKILLS), bag = ks.slice().sort(() => Math.random() - .5), qs = v === 'wrong' ? S.wrong.slice(0, 5).map(w => L.gen(w.skill, w.level)) : Array.from({ length: 5 }, (_, i) => L.gen(v === 'mix' ? bag[i] : v)); let ok = 0;
+  for (let i = 0; i < qs.length; i++) { const r = await ask(sh, qs[i], { head: `<p class="note">第 ${i + 1} 題，共 ${qs.length} 題</p><div class="meter b"><i style="width:${i / qs.length * 100}%"></i></div>` }); if (r.solved) { ok++; if (v === 'wrong') { const j = S.wrong.findIndex(w => w.skill === qs[i].skill && w.level === qs[i].level); if (j >= 0) S.wrong.splice(j, 1); } progress('quiz'); } if (r.closed) return; }
+  sh.set(`<div class="done"><p>練習完成</p><p class="n">解出 ${ok} / ${qs.length} 題</p></div>${talk(ok === qs.length ? '每一題你都自己想出來了。可以試試別種題型！' : '還沒解出來的題型放在錯題本，休息一下再回來挑戰。')}<div class="row"><button class="btn" data-k="m">再練一次</button><button class="btn lite" data-k="q">回到超市</button></div>`, k => k === 'm' ? practice() : close());
+}
+async function test(which) {
+  const nm = which === 'pre' ? '前測' : '後測', lv = which === 'post' ? S.tests.pre.level : S.level, sh = open(nm, 'tall'), qs = L.testForm(which, lv), res = {};
+  for (let i = 0; i < qs.length; i++) { const r = await ask(sh, qs[i], { test: true, head: `<p class="note">${nm}第 ${i + 1} 題，共 ${qs.length} 題。照自己的想法作答就好。</p><div class="meter b"><i style="width:${i / qs.length * 100}%"></i></div>` }); if (r.closed) return toast(`${nm}還沒做完，可以到「成效」重新開始`, 3500); res[qs[i].skill] = r.solved ? 1 : 0; sfx.pop(); }
+  const d = new Date(); S.tests[which] = { level: lv, res, score: Object.values(res).reduce((a, b) => a + b), date: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` }; if (which === 'pre') S.tests.post = null; save(); const weak = Object.keys(res).filter(k => !res[k]);
+  sh.set(`${talk([`${nm}完成，謝謝你認真想每一題！`, weak.length ? `接下來可以多練習：${weak.slice(0, 3).map(k => L.SKILLS[k].name).join('、')}。` : '八種題型你都掌握了，可以挑戰更難的程度。'])}<div class="row"><button class="btn" data-k="g">回到超市</button><button class="btn lite" data-k="r">看學習成效</button></div>`, k => k === 'r' ? reportSheet() : close());
+}
+
+// ---------- 學習成效 ----------
+const pct = (a, b) => b ? Math.round(a / b * 100) : null, P100 = v => v === null ? '－' : v + '%';
+function reportSheet(tab = 'me') {
+  const sh = open('學習成效', 'wide tall'), g = Object.values(S.log), sum = k => g.reduce((a, b) => a + b[k], 0), { pre, post } = S.tests, a = pre && pct(pre.score, 8), b = post && pct(post.score, 8), gain = pre && post ? (a === 100 ? null : Math.round((b - a) / (100 - a) * 100)) : null;
+  const draw = () => sh.set(`<div class="tabs"><button data-k="tab" data-v="me" aria-pressed="${tab === 'me'}">學習紀錄</button><button data-k="tab" data-v="teach" aria-pressed="${tab === 'teach'}">給老師和家長</button></div>${tab === 'me' ? `
+    <div class="kpis"><div><b>${P100(pct(sum('right'), sum('tries')))}</b><span>正確率</span></div><div><b>${P100(pct(sum('first'), sum('q')))}</b><span>首次答對率</span></div><div><b>${P100(pct(S.tasksDone, S.tasksOffered))}</b><span>任務完成率</span></div><div><b>${sum('hints')}</b><span>使用提示次數</span></div></div>
+    <h3>前測與後測</h3>${pre ? `<div class="cmp"><span>前測</span><div class="meter b"><i style="width:${a}%"></i></div><span>${a}%</span>${post ? `<span>後測</span><div class="meter"><i style="width:${b}%"></i></div><span>${b}%</span>` : ''}</div><p class="note">${LEVELS[pre.level].name}題本，前測 ${pre.date}${post ? `，後測 ${post.date}。進步 ${b - a} 個百分點${gain === null ? '' : `，標準化進步量 ${gain}%`}` : '。練習幾天後再做後測，題型相同、數字不同。'}</p>` : '<p>還沒有做前測。一共 8 題，每種題型一題。</p>'}<div class="row"><button class="btn sm" data-k="pre">${pre ? '重做前測' : '開始前測'}</button>${pre ? `<button class="btn sm yel" data-k="post">${post ? '重做後測' : '開始後測'}</button>` : ''}</div>
+    <h3>各題型</h3><div class="scroll"><table class="tbl" style="min-width:560px"><tr><th>題型</th><th>作答</th><th>正確</th><th>錯誤</th><th>提示</th><th>首次答對</th><th>狀態</th></tr>${Object.entries(L.SKILLS).map(([k, s]) => { const x = S.log[k]; return `<tr><td>${s.name}</td><td>${x.tries}</td><td>${x.right}</td><td>${x.wrong}</td><td>${x.hints}</td><td>${P100(pct(x.first, x.q))}</td><td>${L.status(x)}</td></tr>`; }).join('')}</table></div><p class="note">遊戲金錢和印章數量不列入學習表現。</p><button class="btn lite" data-k="copy">複製紀錄（可貼到試算表）</button>` : `<div class="guide">
+    <h3>建議的使用流程</h3><ul><li>第一次使用先做前測，不給提示，也不顯示對錯。</li><li>每週玩 2 到 3 次，每次約 20 分鐘，輪流體驗三種身分。</li><li>二到四週後做後測。前後測題型與難度相同，數字不同。</li></ul>
+    <h3>指標怎麼算</h3><ul><li>正確率：答對次數 ÷ 作答次數。</li><li>首次答對率：第一次作答就答對的題數 ÷ 總題數。</li><li>進步量：後測減前測；標準化進步量再除以前測的進步空間。</li><li>任務完成率：完成的每日任務 ÷ 出現過的每日任務。</li><li>已熟練：最近 5 題中，八成以上不用提示就第一次答對（至少 3 題）。</li></ul>
+    <h3>判讀時請留意</h3><ul><li>每種題型在前後測只有一題，適合看整體趨勢，不適合單獨判定某項能力。</li><li>提示次數多，可能代表孩子願意求助，請搭配首次答對率一起看。</li></ul>
+    <h3>教學設計</h3><ul><li>情境式學習：每一題都來自購物、收銀或經營的當下需要。</li><li>遊戲式學習：每日任務、角色扮演、集章換造型與佈置。</li><li>做中學：親手拿鈔票找零、排班、定價，再看到結果。</li><li>即時回饋：依錯誤類型給線索，提示分三層，答錯可以一直重試。</li></ul>
+    <h3>資料與隱私</h3><ul><li>不需要帳號，不詢問姓名，紀錄只存在這台裝置的瀏覽器。</li><li>清除瀏覽器資料或換裝置，紀錄就會消失，請先複製保存。</li><li>學習助理使用內建教材，網頁裡沒有任何 API 金鑰。若要接上真正的 AI 服務，金鑰應放在學校自己的伺服器，由伺服器轉送。</li></ul></div>`}`, async (k, v) => {
+      if (k === 'tab') { tab = v; draw(); } if (k === 'pre' || k === 'post') test(k);
+      if (k === 'copy') { const rows = [['題型', '題數', '作答次數', '正確', '錯誤', '提示', '首次答對', '狀態'], ...Object.entries(L.SKILLS).map(([k, s]) => { const x = S.log[k]; return [s.name, x.q, x.tries, x.right, x.wrong, x.hints, x.first, L.status(x)]; }), [], ['前測', pre ? `${pre.score}/8` : '', pre?.date || ''], ['後測', post ? `${post.score}/8` : '', post?.date || ''], ['任務完成', `${S.tasksDone}/${S.tasksOffered}`], ['程度', LEVELS[S.level].name]]; try { await navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); toast('已複製，可以貼到試算表'); } catch { toast('瀏覽器不允許複製，請改用截圖'); } }
+    }); draw();
+}
+
+// ---------- 設定、錢包 ----------
+function settings() {
+  const sh = open('設定', 'tall'), sw = (k, t) => `<button class="opt" data-k="t" data-v="${k}" aria-pressed="${!!S.set[k]}">${t}<small>${S.set[k] ? '開' : '關'}</small></button>`;
+  const draw = () => sh.set(`<div class="opts">${sw('sound', '音效')}${canSpeak ? sw('voice', '自動唸題') : ''}${sw('shadow', '影子')}<button class="opt" data-k="ql" aria-pressed="${S.set.quality === 'low'}">省電畫質<small>${S.set.quality === 'low' ? '開' : '關'}</small></button></div><div><p class="lab">題目程度（明天的清單會跟著改變）</p>${levels()}</div><div><p class="lab">操作方式</p><ul class="guide"><li>走路：搖桿、W A S D、方向鍵，或點地板</li><li>視角：拖曳畫面，或按 Q、R；滾輪或雙指縮放</li><li>互動：按畫面下方按鈕，或 E</li><li>放下或推購物車：F</li></ul></div><p class="note">${st.canSave ? '進度會自動存在這台裝置的瀏覽器。' : '這個瀏覽器不允許存檔，關掉網頁後進度會消失。'}物理引擎：${W.phys.kind}</p><button class="btn lite" data-k="home">回到開始畫面</button>`, (k, v) => { if (k === 't') { S.set[v] = !S.set[v]; W.resize(); } if (k === 'ql') { S.set.quality = S.set.quality === 'low' ? 'high' : 'low'; W.resize(); } if (k === 'lv') { S.level = +v; S.coupons = []; toast(`程度改成${LEVELS[v].name}`); } if (k === 'home') { st.flush(); close(true); document.body.dataset.screen = 'title'; W.mode('title'); return title(true); } save(); draw(); }); draw();
+}
+function wallet() { if (S.role !== 'customer') return office('stock'); const sh = open('我的錢包', 'half'); sh.set(`<div class="kpis"><div><span>錢包</span><b>${nt(S.wallet)}</b></div><div><span>撲滿</span><b>${nt(S.bank)}</b></div><div><span>今日預算</span><b>${nt(S.list.budget)}</b></div></div>${talk('預算是今天最多可以花的錢。錢包裡的錢不一定要全部用完喔。')}<button class="btn" data-k="t">看任務和撲滿</button>`, () => tasks()); }
+
+// ---------- 事件 ----------
+const ACT = {
+  resume: () => ui.resume(), new: newGame, close: () => close(), cart: cartSheet, settings, wallet, roles: () => roles(), tasks, kitchen, office: () => office(), tutor: tutorSheet, report: () => reportSheet(), checkout, register: () => { if (Math.hypot(W.pos[0] - 5, W.pos[1] - 7.7) > 1.4) W.role(); register(); },
+  track: () => { trackOpen = !trackOpen; hud(); }, goto: id => { W.goBay(id); if (innerWidth < 760) { trackOpen = false; hud(); } }, gozone: z => W.goBay(byZone(z)[2].id), add: id => addCart(id, 1), sub: id => addCart(id, -1), restock,
+};
+export const ui = {
+  resume() { W.build(); enter(); if (!S.day) st.newDay(); toast(`歡迎回來，今天是第 ${S.day} 天`); },
+  hooks: {
+    select: card, blocked: () => !!sheet || document.body.dataset.screen !== 'play',
+    key(k) { if (k === 'e' || k === 'enter') { if (document.activeElement?.closest?.('button') && k === 'enter') return; const s = W.sel; if (!s) return; if (s.kind === 'bay') { if (S.role === 'customer') addCart(s.id, 1); else if (S.role === 'manager') restock(s.id); } else ACT[s.kind](); } if (k === 'f') { const r = W.toggleCart(); if (r === 'far') toast('走近購物車再推'); } if (k === 'j') tasks(); },
+  },
+};
+export function initUI(world) {
+  W = world; $('h-set').innerHTML = I('gear'); $('sheet-x').innerHTML = I('x'); st.onChange(hud);
+  document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && !t.disabled) ACT[t.dataset.act]?.(t.dataset.id); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) close(); });
+  const s = $('stick'), k = s.firstElementChild; let id = null; const mv = e => { const r = s.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } W.joy.x = x; W.joy.y = y; k.style.transform = `translate(${x * R * .62}px,${y * R * .62}px)`; }, off = e => { if (e.pointerId !== id) return; id = null; W.joy.x = W.joy.y = 0; k.style.transform = ''; };
+  s.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; s.setPointerCapture?.(id); mv(e); }); s.addEventListener('pointermove', e => e.pointerId === id && mv(e)); s.addEventListener('pointerup', off); s.addEventListener('pointercancel', off); s.addEventListener('lostpointercapture', off);
+  setInterval(() => { if (document.hidden || document.body.dataset.screen !== 'play') return; if (S.clock < 1260) S.clock += 1; hud(); if (S.role === 'cashier' && W.sel?.kind === 'register') card(W.sel); }, 2000);
+}

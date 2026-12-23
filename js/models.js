@@ -132,6 +132,7 @@ export function makeCharacter(av, { staff = false } = {}) {
   const leg = s => mesh([part(cyl(.083, .078, outfit === 'overall' ? .26 : .13, 12), outfit === 'overall' ? C : outfit === 'dress' ? skin : jean, { p: [0, outfit === 'overall' ? -.13 : -.05, 0] }), part(cyl(.058, .055, .27, 10), skin, { p: [0, -.16, 0] }), part(cyl(.064, .064, .06, 10), W, { p: [0, -.26, 0] }), part(sph(.095, 12, 8), outfit === 'dress' ? C : '#e8503a', { p: [0, -.3, .035], s: [.88, .66, 1.32] }), part(box(.13, .03, .215, .014), W, { p: [0, -.362, .035] })], s * .095, .4, 0);
   const aL = arm(-1), aR = arm(1), lL = leg(-1), lR = leg(1);
   aL.rotation.z = -.22; aR.rotation.z = .22;
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(.3, 20), new THREE.MeshBasicMaterial({ color: '#5a3a1c', transparent: true, opacity: .2, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .012; g.add(blob);
   let t = Math.random() * 9, sp = 0, wave = 0;
   return {
     g, mat, head,
@@ -146,7 +147,7 @@ export function makeCharacter(av, { staff = false } = {}) {
       if (wave > 0) { wave -= dt; aR.rotation.x = 0; aR.rotation.z = 2.5 + Math.sin(wave * 12) * .35; }
       head.rotation.z = Math.sin(t * .4) * .03; head.rotation.x = -.02 + k * .04;
     },
-    dispose() { g.traverse(o => o.geometry?.dispose()); mat.dispose(); },
+    dispose() { g.traverse(o => o.geometry?.dispose()); mat.dispose(); blob.material.dispose(); },
   };
 }
 

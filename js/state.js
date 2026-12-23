@@ -13,8 +13,8 @@ const blank = () => ({
   list: { items: [], free: null, budget: 0, done: false }, sale: {}, coupons: [], stamps: 0, claimed: [],
   tasks: [], cooked: {}, served: 0, layout: Object.keys(ZONES), floor: 'cream', wall: 'mint', deco: { plants: true, balls: true },
   log: Object.fromEntries(Object.keys(SKILLS).map(k => [k, { q: 0, tries: 0, right: 0, wrong: 0, hints: 0, first: 0, recent: [] }])),
-  wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0,
-  set: { sound: true, shadow: true, voice: false, quality: 'auto' },
+  wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0, stars: [0, 0, 0], helped: 0,
+  set: { sound: true, shadow: true, voice: false, quality: 'auto', guide: true },
 });
 export let S = blank();
 export let canSave = true;
@@ -38,7 +38,7 @@ export const lines = c => Object.entries(c).map(([id, n]) => ({ id, n, name: P[i
 export const total = ls => ls.reduce((a, l) => a + l.price * l.n, 0);
 
 export function newDay() {
-  S.day++; S.clock = 540; S.cart = {}; S.served = 0;
+  S.day++; S.clock = 540; S.cart = {}; S.served = 0; S.stars = [0, 0, 0]; S.helped = 0;
   const r = rng(S.day * 7919 + S.level * 101 + S.stamps), L = S.level;
   S.weather = pick(['sun', 'sun', 'cloud', 'rain'], r);
   // 今日特價
@@ -67,8 +67,8 @@ export function newDay() {
   items.forEach(i => { if (S.stock[i.id] < i.n + 2) S.stock[i.id] = 10; });
   if (free) byZone(free).forEach(p => { if (S.stock[p.id] < 1) S.stock[p.id] = 6; });
   // 每日任務（三項）
-  const rest = ['cashier', 'quiz', 'manage', 'cook'], k = (S.day - 1) % 4;
-  S.tasks = [['list'], [rest[k]], [rest[(k + 1) % 4]]].map(([id]) => ({ id, p: 0, done: false }));
+  const rest = ['help', 'cashier', 'quiz', 'manage', 'cook'], k = (S.day - 1) % 5;
+  S.tasks = [['list'], [rest[k]], [rest[(k + 1) % 5]]].map(([id]) => ({ id, p: 0, done: false }));
   S.tasksOffered += 3;
   if (S.day % 2 === 0 && S.coupons.length < 3) S.coupons.push(newCoupon());
   save();

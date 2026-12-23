@@ -88,6 +88,7 @@ export const TASKS = {
   quiz:    { name: '完成 5 題數學練習', n: 5 },
   manage:  { name: '補貨並營業一天', role: 'manager' },
   cook:    { name: '做好一道料理' },
+  help:    { name: '幫助 1 位有問題的客人' },
 };
 export const HAIR = { short: '短髮', bob: '鮑伯頭', pony: '馬尾', buns: '雙丸子', curly: '捲髮', spiky: '刺蝟頭', long: '長直髮' };
 export const OUTFITS = { tee: 'T 恤短褲', hoodie: '連帽外套', overall: '吊帶褲', dress: '洋裝', stripe: '條紋衫' };

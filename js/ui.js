@@ -9,7 +9,7 @@ const ICON = {
   cart: '<path d="M3 4h2.5l2.2 11h10l2-8H6.5"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/>', gear: '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.400"/><circle cx="8.500" cy="17" r="2.400"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
   scan: '<path d="M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M12 9v6M16 9v6"/>', store: '<path d="M4 10v9h16v-9M3 9l2-4h14l2 4a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 19v-5h4v5"/>', list: '<rect x="5" y="4" width="14" height="17" rx="2.500"/><path d="M9 3h6v3H9zM8.500 11l1.500 1.500 2.500-3M8.500 16.500h7"/>',
   swap: '<path d="M4 8h15l-3.500-3.500M20 16H5l3.500 3.500"/>', pot: '<path d="M5 10h14v7a3 3 0 01-3 3H8a3 3 0 01-3-3zM3 13h2M19 13h2M9 6.500c0-1.500 1.500-1.500 1.500-3M14 6.500c0-1.500 1.500-1.500 1.500-3"/>', talk: '<path d="M4 5h16v11h-9l-4 4v-4H4z"/><path d="M9 10v1M15 10v1"/>', chart: '<path d="M4 20h16M7 16v-4M12 16V6M17 16v-7"/>',
-  star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', vol: '<path d="M4 10v4h3l5 4V6l-5 4zM15.500 9.500a4 4 0 010 5M18 7a8 8 0 010 10"/>', check: '<path d="M5 13l4.500 4.500L19 7"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>', cloud: '<path d="M7 18a4 4 0 010-8 5.500 5.500 0 0110.500 1.500A3.300 3.300 0 0117 18z"/>', rain: '<path d="M7 14a4 4 0 010-8 5.500 5.500 0 0110.500 1.500A3.300 3.300 0 0117 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>', box: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', walk: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/>', back: '<path d="M20 6H9l-6 6 6 6h11zM12 9.500l5 5M17 9.500l-5 5"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', vol: '<path d="M4 10v4h3l5 4V6l-5 4zM15.500 9.500a4 4 0 010 5M18 7a8 8 0 010 10"/>', check: '<path d="M5 13l4.500 4.500L19 7"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>', cloud: '<path d="M7 18a4 4 0 010-8 5.500 5.500 0 0110.500 1.500A3.300 3.300 0 0117 18z"/>', rain: '<path d="M7 14a4 4 0 010-8 5.500 5.500 0 0110.500 1.500A3.300 3.300 0 0117 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>', box: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', walk: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/>', back: '<path d="M20 6H9l-6 6 6 6h11zM12 9.500l5 5M17 9.500l-5 5"/>', down: '<path d="M6 9l6 6 6-6"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', eye: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3"/>',
 };
 const I = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 const FACE = '<svg class="face" viewBox="0 0 60 60" aria-hidden="true"><path d="M15 24C15 8 45 8 45 24" fill="none" stroke="#0d6b5c" stroke-width="5"/><rect x="5" y="22" width="50" height="33" rx="13" fill="#ffc93c"/><rect x="5" y="22" width="50" height="9" rx="4.500" fill="#e2442f"/><circle cx="21" cy="40" r="3.200" fill="#23423a"/><circle cx="39" cy="40" r="3.200" fill="#23423a"/><path d="M25 45q5 5 10 0" fill="none" stroke="#23423a" stroke-width="2.600" stroke-linecap="round"/><circle cx="14.500" cy="45" r="3" fill="#f58f5e"/><circle cx="45.500" cy="45" r="3" fill="#f58f5e"/></svg>';
@@ -62,7 +62,7 @@ function ask(sh, q, { test, head = '' } = {}) {
       tries++; const ok = val === q.ans;
       if (test) return end(ok);
       if (ok) {
-        done = true; sfx.ok(); show([tries === 1 ? '答對了！' : `你沒有放棄，自己找到答案了！`, q.ok, `<b>想一想：</b>${q.ext}`]); b.querySelector('#hp').innerHTML = `<button class="btn" data-k="next">繼續</button>`; b.querySelector('.pad')?.remove(); if (inp) inp.readOnly = true; el?.setAttribute?.('aria-pressed', k === 'pick'); const n = b.querySelector('[data-k=next]'); n.scrollIntoView({ block: 'nearest' }); n.focus({ preventScroll: true });
+        done = true; sfx.ok(); W.burst(26); show([tries === 1 ? '答對了！' : `你沒有放棄，自己找到答案了！`, q.ok, `<b>想一想：</b>${q.ext}`]); b.querySelector('#hp').innerHTML = `<button class="btn" data-k="next">繼續</button>`; b.querySelector('.pad')?.remove(); if (inp) inp.readOnly = true; el?.setAttribute?.('aria-pressed', k === 'pick'); const n = b.querySelector('[data-k=next]'); n.scrollIntoView({ block: 'nearest' }); n.focus({ preventScroll: true });
       } else {
         wrong++; sfx.try(); const i = inp || el; i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); if (inp) inp.value = ''; show([pick(['還差一點，再想想看。', '這個想法值得再檢查一次。', '沒關係，錯誤可以告訴我們線索。']), L.diagnose(q, val)], 'try');
         const hp = b.querySelector('#hp'); if (wrong === 2 && !hp.querySelector('[data-k=ex]')) hp.insertAdjacentHTML('beforeend', '<button class="btn sm lite" data-k="ex">看類似的例子</button>'); if (wrong === 3) hp.insertAdjacentHTML('beforeend', '<button class="btn sm lite" data-k="later">先放進錯題本</button>');
@@ -98,11 +98,20 @@ function progress(id, n = 1) {
   const t = S.tasks.find(t => t.id === id); if (!t || t.done) return save(); t.p += n;
   if (t.p >= (TASKS[id].n || 1)) { t.done = true; S.tasksDone++; stamp(1, `完成任務：${TASKS[id].name}`); if (S.tasks.every(t => t.done)) setTimeout(() => stamp(1, '今天三個任務都完成了'), 2800); } save();
 }
-function stamp(n, why) { S.stamps += n; sfx.stamp(); toast(`${why}，得到 ${n} 個印章！`, 3200); if (S.stamps % 5 === 0 && S.coupons.length < 4) S.coupons.push(st.newCoupon()); save(); }
+function stamp(n, why) { S.stamps += n; sfx.stamp(); W.burst(60); toast(`${why}，得到 ${n} 個印章！`, 3200); if (S.stamps % 5 === 0 && S.coupons.length < 4) S.coupons.push(st.newCoupon()); save(); }
 
 // ---------- HUD ----------
-let trackOpen = innerWidth > 760, gotOf = id => (S.cart[id] || 0) + (S.list.got?.[id] || 0);
+let trackOpen = innerWidth > 760 && innerHeight > 560, gotOf = id => (S.cart[id] || 0) + (S.list.got?.[id] || 0);
 const freeOk = () => !S.list.free || [...Object.keys(S.cart), ...Object.keys(S.list.got || {})].some(id => P[id].zone === S.list.free && !S.list.items.some(i => i.id === id));
+/** 下一步該做什麼：同時決定 3D 導引箭頭的位置 */
+function nextStep() {
+  if (S.role === 'cashier') return ['register', null, W.front ? '到收銀台，幫客人結帳' : '站在收銀台等客人'];
+  if (S.role === 'manager') { const p = PRODUCTS.reduce((a, b) => S.stock[b.id] < S.stock[a.id] ? b : a); return S.restocked === S.day ? ['office', null, S.bizDay === S.day ? '今天營業完成了，到「任務」結束今天' : '到辦公桌，開門營業'] : ['bay', p.id, `先幫${p.name}補貨`]; }
+  if (S.list.done) return [null, null, cartCount() ? '還有商品沒結帳' : '清單完成了！到「任務」看看還能做什麼'];
+  const i = S.list.items.find(i => gotOf(i.id) < i.n); if (i) return ['bay', i.id, `拿 ${i.n - gotOf(i.id)} ${P[i.id].unit}${P[i.id].name}`];
+  if (!freeOk()) return ['bay', byZone(S.list.free)[2].id, `到${ZONES[S.list.free].name}，自己選一樣商品`];
+  return cartCount() ? ['checkout', null, '東西都拿好了，去收銀台結帳'] : [null, null, '清單買齊了'];
+}
 export function hud() {
   if (!W) return; const mgr = S.role !== 'customer';
   $('h-money').textContent = nt(mgr ? S.cash : S.wallet);
@@ -115,17 +124,21 @@ export function hud() {
   } else if (S.role === 'cashier') tr.innerHTML = `<button data-act="register">${I('scan')}<span>${W.front ? '有客人在等，開始收銀' : '等客人走過來'}</span><b>${S.served}</b></button>`;
   else { const low = PRODUCTS.filter(p => S.stock[p.id] < 5).length; tr.innerHTML = `<button data-act="office">${I('box')}<span>快缺貨的商品</span><b>${low}</b></button>`; }
   const D = [['roles', 'swap', '身分'], ['tasks', 'star', '任務'], ['kitchen', 'pot', '廚房'], ['office', 'store', '店務'], ['tutor', 'talk', '算算'], ['report', 'chart', '成效']], left = S.tasks.some(t => !t.done);
+  if (document.body.dataset.screen === 'play') { const [k, id, t] = nextStep(); W.setGuide(k, id); tr.insertAdjacentHTML('beforeend', `<button class="next" data-act="next">${I('walk')}<span>${t}</span></button>`); }
   if (!$('dock').children.length) $('dock').innerHTML = D.map(([a, i, t]) => `<button data-act="${a}" class="${a === 'tutor' ? 'main' : ''}">${I(i)}${t}<i class="dot" hidden></i></button>`).join('');
   $('dock').children[1].querySelector('.dot').hidden = !left && !REWARDS.some(r => S.stamps >= r.n && !S.claimed.includes(r.id));
 }
 function card(s) {
   const c = $('card'); c.hidden = !s || !!sheet; if (c.hidden) return;
+  c.classList.toggle('bay', s.kind === 'bay');
+  if (s.kind === 'npc') { c.innerHTML = `<span style="color:var(--yel2);font-size:30px">${I('talk')}</span><div class="grow"><h3>有客人需要幫忙</h3><p>「小朋友，可以幫我想一想嗎？」</p></div><button class="btn yel" data-act="help">去幫忙 <span class="kbd">E</span></button>`; return; }
   if (s.kind === 'bay') {
+    const nav = `<div class="nav"><button data-act="prev" data-id="${s.id}" ${W.hasNear(s.id, -1) ? '' : 'disabled'} aria-label="左邊的商品">${I('left')}</button><button data-act="nextp" data-id="${s.id}" ${W.hasNear(s.id, 1) ? '' : 'disabled'} aria-label="右邊的商品">${I('right')}</button></div>`;
     const p = P[s.id], sale = S.sale[p.id], n = S.cart[p.id] || 0, left = S.stock[p.id] - n;
-    c.innerHTML = `${img(p.id)}<div class="grow"><h3>${p.name}</h3><p>${sale ? `<span class="saletag">${saleText(p.id)}</span> ` : ''}${S.role === 'manager' ? `成本 ${p.cost} 元，庫存 ${S.stock[p.id]}` : `庫存 ${left} ${p.unit}`}</p></div><div class="price">${S.price[p.id]} 元</div>${S.role === 'customer' ? (n ? `<div class="step"><button data-act="sub" data-id="${p.id}" aria-label="減少">−</button><b>${n}</b><button data-act="add" data-id="${p.id}" aria-label="增加" ${left < 1 ? 'disabled' : ''}>+</button></div>` : `<button class="btn" data-act="add" data-id="${p.id}" ${left < 1 ? 'disabled' : ''}>${left < 1 ? '賣完了' : '放進購物車'} <span class="kbd">E</span></button>`) : S.role === 'manager' ? `<button class="btn" data-act="restock" data-id="${p.id}">補貨 <span class="kbd">E</span></button>` : ''}`;
+    c.innerHTML = `${nav}${img(p.id)}<div class="grow"><h3>${p.name}</h3><p>${sale ? `<span class="saletag">${saleText(p.id)}</span> ` : ''}${S.role === 'manager' ? `成本 ${p.cost} 元，庫存 ${S.stock[p.id]}` : `庫存 ${left} ${p.unit}`}</p></div><div class="price">${S.price[p.id]} 元</div>${S.role === 'customer' ? (n ? `<div class="step"><button data-act="sub" data-id="${p.id}" aria-label="減少">−</button><b>${n}</b><button data-act="add" data-id="${p.id}" aria-label="增加" ${left < 1 ? 'disabled' : ''}>+</button></div>` : `<button class="btn" data-act="add" data-id="${p.id}" ${left < 1 ? 'disabled' : ''}>${left < 1 ? '賣完了' : '放進購物車'} <span class="kbd">E</span></button>`) : S.role === 'manager' ? `<button class="btn" data-act="restock" data-id="${p.id}">補貨 <span class="kbd">E</span></button>` : ''}`;
   } else { const o = { checkout: ['收銀台', cartCount() ? '商品都選好了嗎？' : '購物車還是空的', 'checkout', '結帳', 'cart'], register: ['收銀崗位', W.front ? '客人準備好了' : '客人正在挑東西', 'register', '開始收銀', 'scan'], kitchen: ['我的廚房', '用買回來的食材做料理', 'kitchen', '做料理', 'pot'], office: ['店長辦公桌', '進貨、定價、排班、佈置', 'office', '打開', 'store'] }[s.kind]; c.innerHTML = `<span style="color:var(--red);font-size:30px">${I(o[4])}</span><div class="grow"><h3>${o[0]}</h3><p>${o[1]}</p></div><button class="btn red" data-act="${o[2]}">${o[3]} <span class="kbd">E</span></button>`; }
 }
-function addCart(id, d) { const n = (S.cart[id] || 0) + d; if (d > 0 && n > S.stock[id]) return toast('架上沒有更多了'); if (n > 0) S.cart[id] = n; else delete S.cart[id]; sfx.pop(); W.refreshCart(); save(); hud(); card(W.sel); }
+function addCart(id, d) { const n = (S.cart[id] || 0) + d; if (d > 0 && n > S.stock[id]) return toast('架上沒有更多了'); if (n > 0) S.cart[id] = n; else delete S.cart[id]; sfx.pop(); if (d > 0) { W.fly(id); navigator.vibrate?.(12); } else W.refreshCart(); save(); hud(); card(W.sel); }
 
 // ---------- 開始、角色設定 ----------
 export function title(saved) { $('startbtns').innerHTML = saved ? `<button class="btn big red" data-act="resume">繼續遊戲</button><button class="btn big lite" data-act="new">重新開始</button>` : `<button class="btn big red" data-act="new">開始遊戲</button>`; }
@@ -147,7 +160,7 @@ async function roles(first) {
   S.role = r; if (first) { S.started = true; st.newDay(); W.drawTags(); W.refreshStock(); enter(); return intro(); } save(); enter(); toast({ customer: '你是購物顧客，照清單採買吧！', cashier: '你是收銀員，客人會來排隊結帳。', manager: '你是店長，看看哪些商品快賣完了。' }[r]);
 }
 async function intro() {
-  const sh = open('歡迎來到小小超市', 'half'), a = await choose(sh, `${talk(['嗨，我是算算！我會陪你一起想數學。', '先做 8 題小測驗，讓我知道你現在會什麼。答錯沒關係，不會扣分。'])}<ul class="guide">${coarse() ? '<li>左下角搖桿：走路</li><li>拖曳畫面：轉動視角；點地板或商品：走過去</li>' : '<li>W A S D 或方向鍵：走路；Q、R：轉視角；F：放下或推車</li><li>拖曳畫面轉視角，點地板或商品會走過去</li><li>走近商品後按 E 互動</li>'}</ul><div class="row"><button class="btn" data-k="t">先做前測</button><button class="btn lite" data-k="p">直接開始玩</button></div>`); if (a === 't') return test('pre'); if (a) close();
+  const sh = open('歡迎來到小小超市', 'half'), a = await choose(sh, `${talk(['嗨，我是算算！我會陪你一起想數學。', '先做 8 題小測驗，讓我知道你現在會什麼。答錯沒關係，不會扣分。'])}<ul class="guide">${coarse() ? '<li>按住畫面左下方拖曳：走路，推到底會跑步</li><li>跟著地上的紅色箭頭走，走近商品後按按鈕</li><li>拖曳畫面轉視角，點商品或小地圖會自動走過去</li>' : '<li>W A S D 或方向鍵走路，按住 Shift 跑步</li><li>跟著地上的紅色箭頭走，走近商品後按 E</li><li>拖曳畫面轉視角，點商品或小地圖會自動走過去</li>'}</ul><div class="row"><button class="btn" data-k="t">先做前測</button><button class="btn lite" data-k="p">直接開始玩</button></div>`); if (a === 't') return test('pre'); if (a) close();
 }
 
 // ---------- 顧客：購物車與結帳 ----------
@@ -176,12 +189,13 @@ async function checkout() {
 }
 
 // ---------- 收銀員 ----------
+let beltTap = null;
 async function register() {
-  if (S.role !== 'cashier') return; const sh = open('收銀台', 'half'); W.mode('cash'); let poll; sh.closed(() => { clearInterval(poll); W.setBelt(); W.mode('play'); });
+  if (S.role !== 'cashier') return; const sh = open('收銀台', 'half'); W.mode('cash'); let poll; sh.closed(() => { clearInterval(poll); beltTap = null; W.setBelt(); W.mode('play'); });
   while (sh.alive) {
     if (!W.front) { sh.set(`${talk('客人還在挑東西，等他走到櫃台前面。')}`); await new Promise(r => { sh.closed(r); poll = setInterval(() => { if (W.front) { clearInterval(poll); r(); } }, 300); }); if (!sh.alive) return; }
     const n = W.front, ls = lines(Object.fromEntries(n.items.map(i => [i.id, i.n]))), seen = new Set(); W.setBelt(ls);
-    const scan = await new Promise(r => { sh.closed(() => r(0)); const draw = () => { sh.set(`${talk('歡迎光臨！請點每一樣商品，掃描條碼。')}<ul class="items">${ls.map((l, i) => `<li>${img(l.id)}<div class="g"><b>${l.name}</b><small>${seen.has(i) ? `每${l.unit} ${l.price} 元` : '還沒掃描'}</small></div><b>${l.n} ${l.unit}</b><button class="btn sm ${seen.has(i) ? 'lite' : 'red'}" data-k="s" data-v="${i}" ${seen.has(i) ? 'disabled' : ''}>${seen.has(i) ? '好了' : '掃描'}</button></li>`).join('')}</ul>`, (k, v) => { seen.add(+v); sfx.scan(); if (seen.size === ls.length) setTimeout(() => r(1), 350); draw(); }); }; draw(); }); if (!scan) return;
+    const scan = await new Promise(r => { sh.closed(() => r(0)); const hit = v => { if (seen.has(v)) return; seen.add(v); sfx.scan(); W.scan(v); if (seen.size === ls.length) setTimeout(() => r(1), 450); draw(); }; beltTap = hit; const draw = () => { sh.set(`${talk('歡迎光臨！點櫃台上的商品，或按「掃描」刷條碼。')}<ul class="items">${ls.map((l, i) => `<li>${img(l.id)}<div class="g"><b>${l.name}</b><small>${seen.has(i) ? `每${l.unit} ${l.price} 元` : '還沒掃描'}</small></div><b>${l.n} ${l.unit}</b><button class="btn sm ${seen.has(i) ? 'lite' : 'red'}" data-k="s" data-v="${i}" ${seen.has(i) ? 'disabled' : ''}>${seen.has(i) ? '好了' : '掃描'}</button></li>`).join('')}</ul>`, (k, v) => hit(+v)); }; draw(); }); beltTap = null; if (!scan) return;
     const t = total(ls); let r = await ask(sh, L.qTotal(ls)); if (r.closed) return; let pay = t;
     if (S.level > 1 && t >= 200 && Math.random() < .45) { const c = S.level === 2 ? { min: 200, off: 20 } : { min: 200, rate: 9 }; r = await ask(sh, L.qCoupon(t, c), { head: talk('客人說：我有一張優惠券！', 'me') }); if (r.closed) return; pay = couponPay(c, t); }
     const up = [50, 100, 200, 300, 500, 1000, 1500, 2000].filter(v => v >= pay), paid = S.level === 3 && pay % 10 && Math.random() < .4 ? up[0] + pay % 10 : S.level === 1 ? (pay <= 50 ? 50 : 100) : pick(up.slice(0, 2));
@@ -191,6 +205,13 @@ async function register() {
   }
 }
 
+// ---------- 幫助客人 ----------
+const HELP = { add: '我想先算好要付多少錢。', mul: '一次要買好多個，我算不出來。', div: '東西要平分，或算出一份多少錢，怎麼算呢？', change: '我不確定店員找的錢對不對。', budget: '我的錢夠用嗎？可以剩多少？', disc: '這個優惠到底是多少錢？', comp: '兩家賣的價錢不一樣，我該選哪一家？', profit: '我也在開小店，想弄懂這個問題。' };
+async function help() {
+  const s = W.sel; if (s?.kind !== 'npc') return; const n = s.npc, sh = open('幫助客人', 'half'), k = pick(Object.keys(HELP)); n.t = 9e3; let ok = false; sh.closed(() => { if (!ok) n.t = 20; });
+  const r = await ask(sh, L.gen(k), { head: talk(HELP[k], 'me') }); if (!r.solved) { if (!r.closed) { n.t = 1; close(); } return; }
+  ok = true; W.thank(n); S.helped++; if (S.helped <= 2) stamp(1, '謝謝你幫助客人'); progress('help'); if (!r.closed) close();
+}
 // ---------- 店長 ----------
 async function restock(id) {
   const p = P[id], room = 24 - S.stock[id]; if (room < 2) return toast('這一格已經放滿了');
@@ -250,7 +271,7 @@ function tasks() {
       <h3>撲滿</h3><p>已經存了 <b>${nt(S.bank)}</b>，目標是${G.name}（${nt(G.cost)}）。</p><div class="meter"><i style="width:${Math.min(100, S.bank / G.cost * 100)}%"></i></div><div class="opts two">${GOALS.map((g, i) => `<button class="opt" data-k="goal" data-v="${i}" aria-pressed="${i === S.goal}">${g.name}<small>${nt(g.cost)}</small></button>`).join('')}</div>${S.coupons.length ? `<h3>我的優惠券</h3><div class="row">${S.coupons.map(c => `<span class="saletag">${couponText(c)}</span>`).join('')}</div>` : ''}`, async (k, v) => {
         if (k === 'claim') { S.claimed.push(v); const r = REWARDS.find(r => r.id === v); if (r.kind === 'hat') { S.avatar.hat = v; W.dress(); } if (r.kind === 'floor') { S.floor = v; W.build(); } if (r.kind === 'deco') { S.deco[v] = true; W.build(); } sfx.stamp(); save(); toast(`換到${r.name}了！`); draw(); }
         if (k === 'goal') { S.goal = +v; save(); draw(); } if (k === 'end') endDay();
-        if (k === 'go') { if (v === 'quiz') return practice(); if (v === 'cook') { close(); return kitchen(); } const role = TASKS[v].role; if (S.role !== role) { S.role = role; save(); enter(); } else close(); toast({ list: '看左上角的清單，點商品就會帶你過去', cashier: '客人走到櫃台後，按「開始收銀」', manage: '先補貨，再到辦公桌的「營業」開店' }[v], 4000); if (v === 'manage') office('stock'); }
+        if (k === 'go') { if (v === 'quiz') return practice(); if (v === 'cook') { close(); return kitchen(); } if (v === 'help') { if (S.role === 'cashier') { S.role = 'customer'; save(); enter(); } else close(); return toast('找頭上有黃色問號的客人，走過去幫忙', 4000); } const role = TASKS[v].role; if (S.role !== role) { S.role = role; save(); enter(); } else close(); toast({ help: '找頭上有黃色問號的客人，走過去幫忙', list: '看左上角的清單，點商品就會帶你過去', cashier: '客人走到櫃台後，按「開始收銀」', manage: '先補貨，再到辦公桌的「營業」開店' }[v], 4000); if (v === 'manage') office('stock'); }
       });
   }; draw();
 }
@@ -306,24 +327,38 @@ function reportSheet(tab = 'me') {
 // ---------- 設定、錢包 ----------
 function settings() {
   const sh = open('設定', 'tall'), sw = (k, t) => `<button class="opt" data-k="t" data-v="${k}" aria-pressed="${!!S.set[k]}">${t}<small>${S.set[k] ? '開' : '關'}</small></button>`;
-  const draw = () => sh.set(`<div class="opts">${sw('sound', '音效')}${canSpeak ? sw('voice', '自動唸題') : ''}${sw('shadow', '影子')}<button class="opt" data-k="ql" aria-pressed="${S.set.quality === 'low'}">省電畫質<small>${S.set.quality === 'low' ? '開' : '關'}</small></button></div><div><p class="lab">題目程度（明天的清單會跟著改變）</p>${levels()}</div><div><p class="lab">操作方式</p><ul class="guide"><li>走路：搖桿、W A S D、方向鍵，或點地板</li><li>視角：拖曳畫面，或按 Q、R；滾輪或雙指縮放</li><li>互動：按畫面下方按鈕，或 E</li><li>放下或推購物車：F</li></ul></div><p class="note">${st.canSave ? '進度會自動存在這台裝置的瀏覽器。' : '這個瀏覽器不允許存檔，關掉網頁後進度會消失。'}物理引擎：${W.phys.kind}</p><button class="btn lite" data-k="home">回到開始畫面</button>`, (k, v) => { if (k === 't') { S.set[v] = !S.set[v]; W.resize(); } if (k === 'ql') { S.set.quality = S.set.quality === 'low' ? 'high' : 'low'; W.resize(); } if (k === 'lv') { S.level = +v; S.coupons = []; toast(`程度改成${LEVELS[v].name}`); } if (k === 'home') { st.flush(); close(true); document.body.dataset.screen = 'title'; W.mode('title'); return title(true); } save(); draw(); }); draw();
+  const draw = () => sh.set(`<div class="opts">${sw('sound', '音效')}${canSpeak ? sw('voice', '自動唸題') : ''}${sw('shadow', '影子')}${sw('guide', '導引箭頭')}<button class="opt" data-k="ql" aria-pressed="${S.set.quality === 'low'}">省電畫質<small>${S.set.quality === 'low' ? '開' : '關'}</small></button></div><div><p class="lab">題目程度（明天的清單會跟著改變）</p>${levels()}</div><div><p class="lab">操作方式</p><ul class="guide"><li>走路：W A S D、方向鍵或點地板；觸控時按住畫面左下方任一處拖曳</li><li>跑步：按住 Shift，或把搖桿推到底</li><li>視角：拖曳畫面，或按 Q、R；C 回正；滾輪或雙指縮放</li><li>互動：按畫面下方按鈕，或 E、空白鍵</li><li>小地圖：點一下就會走過去</li><li>遊戲手把：左搖桿走路、右搖桿轉視角、A 鍵互動</li><li>放下或推購物車：F</li></ul></div><p class="note">${st.canSave ? '進度會自動存在這台裝置的瀏覽器。' : '這個瀏覽器不允許存檔，關掉網頁後進度會消失。'}物理引擎：${W.phys.kind}</p><button class="btn lite" data-k="home">回到開始畫面</button>`, (k, v) => { if (k === 't') { S.set[v] = !S.set[v]; W.resize(); } if (k === 'ql') { S.set.quality = S.set.quality === 'low' ? 'high' : 'low'; W.resize(); } if (k === 'lv') { S.level = +v; S.coupons = []; toast(`程度改成${LEVELS[v].name}`); } if (k === 'home') { st.flush(); close(true); document.body.dataset.screen = 'title'; W.mode('title'); return title(true); } save(); draw(); }); draw();
 }
 function wallet() { if (S.role !== 'customer') return office('stock'); const sh = open('我的錢包', 'half'); sh.set(`<div class="kpis"><div><span>錢包</span><b>${nt(S.wallet)}</b></div><div><span>撲滿</span><b>${nt(S.bank)}</b></div><div><span>今日預算</span><b>${nt(S.list.budget)}</b></div></div>${talk('預算是今天最多可以花的錢。錢包裡的錢不一定要全部用完喔。')}<button class="btn" data-k="t">看任務和撲滿</button>`, () => tasks()); }
 
 // ---------- 事件 ----------
 const ACT = {
   resume: () => ui.resume(), new: newGame, close: () => close(), cart: cartSheet, settings, wallet, roles: () => roles(), tasks, kitchen, office: () => office(), tutor: tutorSheet, report: () => reportSheet(), checkout, register: () => { if (Math.hypot(W.pos[0] - 5, W.pos[1] - 7.7) > 1.4) W.role(); register(); },
+  help, npc: () => help(), prev: id => W.near(id, -1), nextp: id => W.near(id, 1), center: () => W.recenter(), next: () => { const [k, id] = nextStep(); if (k === 'bay') W.goBay(id); else if (k === 'register') ACT.register(); else if (k) W.goSpot(k); else tasks(); },
   track: () => { trackOpen = !trackOpen; hud(); }, goto: id => { W.goBay(id); if (innerWidth < 760) { trackOpen = false; hud(); } }, gozone: z => W.goBay(byZone(z)[2].id), add: id => addCart(id, 1), sub: id => addCart(id, -1), restock,
 };
 export const ui = {
   resume() { W.build(); enter(); if (!S.day) st.newDay(); toast(`歡迎回來，今天是第 ${S.day} 天`); },
   hooks: {
     select: card, blocked: () => !!sheet || document.body.dataset.screen !== 'play',
-    key(k) { if (k === 'e' || k === 'enter') { if (document.activeElement?.closest?.('button') && k === 'enter') return; const s = W.sel; if (!s) return; if (s.kind === 'bay') { if (S.role === 'customer') addCart(s.id, 1); else if (S.role === 'manager') restock(s.id); } else ACT[s.kind](); } if (k === 'f') { const r = W.toggleCart(); if (r === 'far') toast('走近購物車再推'); } if (k === 'j') tasks(); },
+    star(i) { S.stars[i] = 1; sfx.coin(); const n = S.stars.reduce((a, b) => a + b); if (n === 3) { if (S.coupons.length < 5) S.coupons.push(st.newCoupon()); toast('找到今天全部的星星，得到一張優惠券！', 3400); sfx.stamp(); } else toast(`找到星星了！今天還有 ${3 - n} 顆`); save(); },
+    belt: v => beltTap?.(v),
+    stick(x, y, dx, dy) { const s = $('stick'), k = s.firstElementChild; if (x === null) { s.style.cssText = ''; k.style.transform = ''; return; } s.style.cssText = `left:${x - s.offsetWidth / 2}px;top:${y - s.offsetHeight / 2}px;bottom:auto`; k.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; },
+    key(k) { if (k === 'c') W.recenter(); if (k === 'e' || k === 'enter' || k === ' ') { if (k === ' ' && document.activeElement?.closest?.('button')) return; if (document.activeElement?.closest?.('button') && k === 'enter') return; const s = W.sel; if (!s) return; if (s.kind === 'bay') { if (S.role === 'customer') addCart(s.id, 1); else if (S.role === 'manager') restock(s.id); } else ACT[s.kind](); } if (k === 'f') { const r = W.toggleCart(); if (r === 'far') toast('走近購物車再推'); } if (k === 'j') tasks(); },
   },
 };
+const mapX = (x, w) => (x + 12) / 24 * w, mapZ = (z, h) => (z + 10) / 21 * h;
+function drawMap() {
+  const c = $('map'); if (document.hidden || !c.offsetWidth) return; const d = Math.min(2, devicePixelRatio || 1), w = c.offsetWidth, h = c.offsetHeight, m = W.map; if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+  const x = c.getContext('2d'), X = v => mapX(v, w), Z = v => mapZ(v, h); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
+  m.fixtures.forEach((f, i) => { x.fillStyle = ZONES[S.layout[i]].color; x.beginPath(); x.roundRect(X(f.x - m.hw), Z(f.z) - 4, X(m.hw * 2 - 12), 9, 3); x.fill(); }); x.fillStyle = '#0d6b5c'; for (const s of [-5, 5]) x.fillRect(X(s - 1.6), Z(6.2), X(3.2 - 12), 6); x.fillStyle = '#c98d4e'; for (const s of [-10.2, 10.2]) x.fillRect(X(s - 1.2), Z(8.2), X(2.4 - 12), 6);
+  for (const [a, b] of m.stars) { x.fillStyle = '#e0a200'; x.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 2 : 4.6; x.lineTo(X(a) + Math.sin(i * .628) * r, Z(b) - Math.cos(i * .628) * r); } x.fill(); }
+  for (const [a, b, q] of m.npcs) { x.fillStyle = q ? '#ffc93c' : 'rgba(90,110,102,.55)'; x.strokeStyle = '#7a5200'; x.beginPath(); x.arc(X(a), Z(b), q ? 5 : 2.6, 0, 7); x.fill(); if (q) x.stroke(); }
+  if (m.guide) { x.strokeStyle = '#e2442f'; x.lineWidth = 2.5; x.beginPath(); x.arc(X(m.guide.x), Z(m.guide.az), 5 + Math.sin(performance.now() * .006) * 1.5, 0, 7); x.stroke(); }
+  x.save(); x.translate(X(m.x), Z(m.z)); x.rotate(Math.PI - m.h); x.fillStyle = '#e2442f'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -8); x.lineTo(6, 6); x.lineTo(0, 3); x.lineTo(-6, 6); x.closePath(); x.stroke(); x.fill(); x.restore();
+}
 export function initUI(world) {
-  W = world; $('h-set').innerHTML = I('gear'); $('sheet-x').innerHTML = I('x'); st.onChange(hud);
+  W = world; $('center').innerHTML = I('eye'); setInterval(drawMap, 90); $('map').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); W.goPoint((e.clientX - r.left) / r.width * 24 - 12, (e.clientY - r.top) / r.height * 21 - 10); }); $('h-set').innerHTML = I('gear'); $('sheet-x').innerHTML = I('x'); st.onChange(hud);
   document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && !t.disabled) ACT[t.dataset.act]?.(t.dataset.id); });
   addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) close(); });
   const s = $('stick'), k = s.firstElementChild; let id = null; const mv = e => { const r = s.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } W.joy.x = x; W.joy.y = y; k.style.transform = `translate(${x * R * .62}px,${y * R * .62}px)`; }, off = e => { if (e.pointerId !== id) return; id = null; W.joy.x = W.joy.y = 0; k.style.transform = ''; };

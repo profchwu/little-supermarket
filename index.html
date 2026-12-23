@@ -4,7 +4,14 @@
 <meta charset="utf-8">
 <title>小小超市 Little Supermarket</title>
 <meta name="claude:search" content="小小超市（Little Supermarket）是給國小學生的 3D 數學教育遊戲。孩子扮演購物顧客、收銀員或店長，在卡通風格的超市裡採買、結帳找零、補貨定價，練習四則運算、折扣、預算與利潤。內含本機教材助理、前測後測與學習成效紀錄。A 3D supermarket math game for elementary students.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d6b5c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="小小超市">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&display=swap">
@@ -46,6 +53,10 @@
   <div id="sheet-b"></div>
 </aside>
 <div id="toast" role="status" aria-live="polite"></div>
+<script>
+// 太舊的瀏覽器：直接說明，不要停在載入畫面
+if (!(window.HTMLScriptElement && HTMLScriptElement.supports && HTMLScriptElement.supports('importmap'))) document.getElementById('loadmsg').textContent = '這個瀏覽器版本太舊了。iPhone 和 iPad 請更新到 iOS 16.4 以上，Android 請更新 Chrome。';
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -12,12 +12,14 @@ const WALLS = { mint: ['#bfe3d0', '#e9f6ea'], peach: ['#ffc9ab', '#fff0e2'], sky
 const lerpA = (a, b, t) => a + (((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * t;
 
 export async function createWorld(canvas, cb, progress) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  // 手機與平板用較省電的設定起步，再依實際流暢度調整
+  const touch = matchMedia('(pointer:coarse)').matches, small = touch && Math.min(screen.width, screen.height) < 600; let dprCap = small ? 1.5 : 1.75;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: !(small && devicePixelRatio > 2.5), powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1.12; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(48, 1, .15, 120);
   scene.background = new THREE.Color('#bfe6f2');
   const hemi = new THREE.HemisphereLight('#fffaf0', '#f0d2b0', 2.35), sun = new THREE.DirectionalLight('#fff0dc', 2.05);
-  sun.position.set(7, 15, 10); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); sun.shadow.normalBias = .03; sun.shadow.bias = -.0004; sun.shadow.radius = 4;
+  sun.position.set(7, 15, 10); sun.castShadow = true; sun.shadow.mapSize.set(touch ? 1024 : 1536, touch ? 1024 : 1536); sun.shadow.normalBias = .03; sun.shadow.bias = -.0004; sun.shadow.radius = 4;
   Object.assign(sun.shadow.camera, { left: -11, right: 11, top: 11, bottom: -11, near: 1, far: 40 }); scene.add(hemi, sun, sun.target);
   progress('準備商品標籤', .35);
   const atlas = makeAtlas(), pmat = new THREE.MeshLambertMaterial({ map: atlas, vertexColors: true }), smat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -152,7 +154,7 @@ export async function createWorld(canvas, cb, progress) {
     const on = c.mode === 'play' && S.started; arrow.visible = chev.visible = !!(on && guide && S.set.guide) && Math.hypot(pl.body.x - guide.x, pl.body.z - guide.z) > .9;
     if (arrow.visible) { arrow.position.set(guide.x, 2.05 + Math.sin(T * 4) * .1, guide.az); arrow.rotation.y = T * 1.5; if ((gt -= dt) <= 0) { gt = .25; const pts = [[pl.body.x, pl.body.z], ...route(pl.body.x, pl.body.z, guide.x, guide.z)]; let n = 0, carry = 1.5; for (let i = 1; i < pts.length && n < 18; i++) { const [x0, z0] = pts[i - 1], [x1, z1] = pts[i], d = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(x1 - x0, z1 - z0); for (; carry < d && n < 18; carry += .95) chev.setMatrixAt(n++, m4.compose(v1.set(x0 + (x1 - x0) * carry / d, .02, z0 + (z1 - z0) * carry / d), q.setFromAxisAngle(up, a), one)); carry -= d; } chev.count = n; chev.instanceMatrix.needsUpdate = true; } chev.material.opacity = .7 + Math.sin(T * 5) * .2; }
     stars.forEach((m, i) => { m.visible = on && !S.stars[i]; if (!m.visible) return; const [x, z] = starAt(i); m.position.set(x, .75 + Math.sin(T * 2.5 + i) * .08, z); m.rotation.y = T * 1.8; if (Math.hypot(pl.body.x - x, pl.body.z - z) < .85 || Math.hypot(cart.body.x - x, cart.body.z - z) < .6) { burst(x, .9, z, 24); cb.star?.(i); } });
-    const a = npcs.find(n => n.st === 'ask'); bubble.visible = !!a && on; if (a) bubble.position.set(a.b.x, 1.98 + Math.sin(T * 3) * .05, a.b.z);
+    const a = npcs.find(n => n.st === 'ask'); bubble.visible = !!a && on; if (a) { bubble.position.set(a.b.x, 1.98 + Math.sin(T * 3) * .05, a.b.z); if (bubble.position.distanceTo(cam.position) < 2.8) bubble.visible = false; }
   }
   // ---------- 玩家與購物車 ----------
   const pl = { body: phys.player(0, 4), ch: null, h: Math.PI, sp: 0, path: null, push: true, stuck: 0 };
@@ -172,7 +174,7 @@ export async function createWorld(canvas, cb, progress) {
   const npcs = [], queue = [], QS = i => ({ x: COUNTER[1].x - .3 - i * 1.25, z: 5.25 });
   const look = i => ({ gender: 'x', hair: Object.keys(HAIR)[(i * 3 + 1) % 7], hairc: HAIRC[(i * 2) % 6], skin: SKIN[(i * 2 + 1) % 5], outfit: Object.keys(OUTFITS)[(i * 2 + 1) % 5], cloth: CLOTHC[(i * 3 + 2) % 7], hat: i % 5 === 3 ? 'glasses' : i % 7 === 5 ? 'beret' : '' });
   const basket = () => { const L = S.level, out = [], n = L === 1 ? 2 : L === 2 ? 3 : 4; let sum = 0, guard = 0; while (out.length < n && guard++ < 80) { const p = pick(PRODUCTS), c = L === 1 ? 1 : int(1, L); if (out.some(o => o.id === p.id) || (L === 1 && sum + salePrice(p.id) > 95) || sum + salePrice(p.id) * c > 940) continue; out.push({ id: p.id, n: c }); sum += salePrice(p.id) * c; } return out; };
-  for (let i = 0; i < 6; i++) { const ch = makeCharacter(look(i)); scene.add(ch.g); const b = pick(SLOTS); npcs.push({ i, ch, b: phys.npc(b[0] + int(-3, 3), b[1] + 1.8), h: 0, sp: 0, st: 'browse', t: Math.random() * 5, left: int(1, 3), path: [], hold: 0, items: basket() }); }
+  for (let i = 0; i < (small ? 5 : 6); i++) { const ch = makeCharacter(look(i)); scene.add(ch.g); const b = pick(SLOTS); npcs.push({ i, ch, b: phys.npc(b[0] + int(-3, 3), b[1] + 1.8), h: 0, sp: 0, st: 'browse', t: Math.random() * 5, left: int(1, 3), path: [], hold: 0, items: basket() }); }
   const clerks = COUNTER.map((c, i) => { const ch = makeCharacter({ ...look(i + 8), hair: ['bob', 'short'][i], outfit: 'tee', cloth: '#ffb52e', hat: '' }, { staff: true }); ch.g.position.set(c.x, 0, c.z + 1.05); ch.g.rotation.y = Math.PI; scene.add(ch.g); return ch; });
   function npcTick(n, dt) {
     // 自動走路時客人不擋路；重疊時先不恢復碰撞，避免把玩家卡住
@@ -208,6 +210,7 @@ export async function createWorld(canvas, cb, progress) {
   addEventListener('keydown', ev => { if (ev.ctrlKey || ev.metaKey || ev.altKey) return; const k = ev.key.toLowerCase(); if (typing()) return; if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k) || k === ' ' && document.activeElement?.tagName !== 'BUTTON' || k === 'e') ev.preventDefault(); keys.add(k); if (!ev.repeat) cb.key?.(k); });
   addEventListener('keyup', ev => keys.delete(ev.key.toLowerCase())); addEventListener('blur', () => keys.clear());
   const ptr = new Map(); let moved = 0, pinch = 0, js = null; // js：左下區塊的浮動搖桿
+  canvas.addEventListener('webglcontextlost', ev => ev.preventDefault());
   canvas.addEventListener('pointerdown', ev => { if (ev.pointerType === 'touch' && c.mode === 'play' && !js && ev.clientX < innerWidth * .42 && ev.clientY > innerHeight * .5) { js = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, far: 0 }; canvas.setPointerCapture?.(ev.pointerId); return; } canvas.setPointerCapture?.(ev.pointerId); ptr.set(ev.pointerId, [ev.clientX, ev.clientY]); moved = ptr.size > 1 ? 99 : 0; pinch = 0; document.activeElement?.blur?.(); });
   canvas.addEventListener('pointermove', ev => { if (js?.id === ev.pointerId) { let x = (ev.clientX - js.x) / 52, y = (ev.clientY - js.y) / 52; const l = Math.hypot(x, y); js.far = Math.max(js.far, l * 52); if (l > 1) { x /= l; y /= l; } if (js.far > 8) { joy.x = x; joy.y = y; cb.stick?.(js.x, js.y, x, y); } return; } const o = ptr.get(ev.pointerId); if (!o) return; const dx = ev.clientX - o[0], dy = ev.clientY - o[1]; ptr.set(ev.pointerId, [ev.clientX, ev.clientY]); moved += Math.abs(dx) + Math.abs(dy); if (ptr.size === 1 && moved > 6) { c.yaw -= dx * .0062; c.pitch = Math.max(.12, Math.min(1.15, c.pitch + dy * .0045)); } else if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom((pinch - d) * .015); pinch = d; } });
   const pup = ev => { if (js?.id === ev.pointerId) { const t = js.far < 8 && ev.type === 'pointerup'; js = null; joy.x = joy.y = 0; cb.stick?.(null); if (t) tap(ev); return; } if (!ptr.delete(ev.pointerId)) return; if (ev.type === 'pointerup' && moved < 8) tap(ev); }; canvas.addEventListener('pointerup', pup); canvas.addEventListener('pointercancel', pup);
@@ -273,8 +276,8 @@ export async function createWorld(canvas, cb, progress) {
     sun.target.position.set(c.look.x, 0, c.look.z - 1); sun.position.set(c.look.x + 6, 14, c.look.z + 8);
   }
   let shift = 0;
-  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, low = S.set.quality === 'low'; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : 1.75)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < .7 ? 62 : w / h < 1.1 ? 54 : 46; if (shift) cam.setViewOffset(w, h, shift > 0 ? shift / 2 : 0, shift < 0 ? -shift / 2 : 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); renderer.shadowMap.enabled = S.set.shadow && !low; sun.castShadow = S.set.shadow && !low; }
-  addEventListener('resize', resize); resize();
+  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, low = S.set.quality === 'low'; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, low ? 1 : dprCap)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.fov = w / h < .7 ? 62 : w / h < 1.1 ? 54 : 46; if (shift) cam.setViewOffset(w, h, shift > 0 ? shift / 2 : 0, shift < 0 ? -shift / 2 : 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); renderer.shadowMap.enabled = S.set.shadow && !low; sun.castShadow = S.set.shadow && !low; }
+  let rq = 0; const later = () => { cancelAnimationFrame(rq); rq = requestAnimationFrame(() => { cb.resized?.(); resize(); }); }; new ResizeObserver(later).observe(canvas); addEventListener('orientationchange', () => setTimeout(later, 250)); resize();
   let last = performance.now(), slow = 0, frames = 0, run = true, selKey = '';
   function tick(dt) {
     playerTick(dt); npcs.forEach(n => npcTick(n, dt)); askTick(dt); fxTick(dt); clerks.forEach((k, i) => { k.g.visible = !(i === 1 && S.role === 'cashier'); k.update(dt, 0, false); });
@@ -283,7 +286,7 @@ export async function createWorld(canvas, cb, progress) {
     if (key !== selKey) { selKey = key; cb.select?.(s); }
     ring.scale.setScalar(1 + Math.sin(performance.now() * .006) * .1); camTick(dt);
   }
-  function loop(now) { if (!run) return; requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; const dt = Math.min(.05, Math.max(.001, raw)); tick(dt); renderer.render(scene, cam); if (S.set.quality === 'auto' && raw < .5) { frames++; if (raw > .045) slow++; if (frames >= 150) { if (slow > 90) { S.set.quality = 'low'; resize(); } frames = slow = 0; } } }
+  function loop(now) { if (!run) return; requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden) return; const dt = Math.min(.05, Math.max(.001, raw)); tick(dt); renderer.render(scene, cam); if (S.set.quality === 'auto' && raw < .5) { frames++; if (raw > .034) slow++; if (frames >= 90) { if (slow > 50) { if (dprCap > 1.05) dprCap = Math.max(1, dprCap - .3); else if (sun.castShadow) S.set.quality = 'low'; resize(); } frames = slow = 0; } } }
   requestAnimationFrame(loop);
   function weather() { const w = S.weather; scene.background.set(w === 'rain' ? '#9fb6c4' : w === 'cloud' ? '#c9dce2' : '#bfe6f2'); sun.intensity = w === 'rain' ? 1.5 : w === 'cloud' ? 1.9 : 2.05; hemi.intensity = w === 'sun' ? 2.35 : 2.45; }
   return {

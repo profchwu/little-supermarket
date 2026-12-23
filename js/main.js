@@ -18,6 +18,11 @@ async function start(resume) {
     window.littleSupermarket = { S, world, ui };
   } catch (e) { console.error(e); $('loadmsg').textContent = '這台裝置無法開啟 3D 畫面。請更新瀏覽器，或換一台電腦、平板再試試看。'; $('loadbar').parentElement.hidden = true; }
 }
+// 觸控裝置：避免雙指或連點把整個網頁放大、長按跳出選單
+for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+document.addEventListener('contextmenu', e => { if (!e.target.closest?.('input')) e.preventDefault(); });
+// 只在正式網站啟用離線快取
+if (location.hostname.endsWith('github.io')) navigator.serviceWorker?.register('sw.js').catch(() => { });
 addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => document.hidden && flush());
 const hot = window.claude?.hot; hot?.snapshot?.(() => { flush(); return { play: document.body.dataset.screen === 'play' }; });
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});

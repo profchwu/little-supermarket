@@ -7,7 +7,7 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !(same || font)) return;
   e.respondWith(caches.open(NAME).then(async c => {
     if (font) { const hit = await c.match(e.request); if (hit) return hit; }
-    try { const r = await fetch(e.request); if (r.ok) c.put(e.request, r.clone()); return r; }
+    try { const r = await (same ? fetch(e.request.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(e.request)); // no-cache：每次都向伺服器確認有沒有新版 if (r.ok) c.put(e.request, r.clone()); return r; }
     catch (err) { const hit = await c.match(e.request, { ignoreSearch: true }); if (hit) return hit; throw err; }
   }));
 });

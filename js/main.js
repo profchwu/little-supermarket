@@ -22,7 +22,10 @@ async function start(resume) {
 for (const t of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
 document.addEventListener('contextmenu', e => { if (!e.target.closest?.('input')) e.preventDefault(); });
 // 只在正式網站啟用離線快取
-if (location.hostname.endsWith('github.io')) navigator.serviceWorker?.register('sw.js').catch(() => { });
+if (location.hostname.endsWith('github.io') && navigator.serviceWorker) {
+  const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.register('sw.js').catch(() => { });
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && document.body.dataset.screen !== 'play') location.reload(); }); // 有新版時，在開始畫面自動換上
+}
 addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => document.hidden && flush());
 const hot = window.claude?.hot; hot?.snapshot?.(() => { flush(); return { play: document.body.dataset.screen === 'play' }; });
 hot?.ready ? hot.ready(start) : start(hot?.data ?? {});

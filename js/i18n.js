@@ -8,7 +8,7 @@ const plural = w => /^(cookies|chips|eggs|dumplings|noodles|children|weeks|build
 let T = {}, pats = [], miss = new Set(), cache = new Map();
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), UN = '(' + Object.keys(UNITS).join('|') + ')';
 /** 「3 盒餅乾」→ 3 boxes of cookies；「2 顆蘋果」→ 2 apples */
-function qty(n, u, name) { const w = tr(name || '').trim(), U = UNITS[u], one = +n === 1; if (!U) return w ? `${n} ${one ? w : plural(w)}` : `${n}`; const c = `${n} ${one ? U : plural(U)}`; return w ? `${c} of ${/^(toast|butter)$/.test(w) ? w : w}` : c; }
+function qty(n, u, name) { const w = tr(name || '').trim(), U = UNITS[u], one = +n === 1; if (!U) return w ? `${n} ${one ? w.replace(/ies$/, 'y').replace(/([^s])s$/, '$1') : plural(w)}` : `${n}`; const c = `${n} ${one ? U : plural(U)}`; return w ? `${c} of ${/^(toast|butter)$/.test(w) ? w : w}` : c; }
 function fill(en, m) {
   let i = 0; const g = k => m[k] ?? '', v = k => { const s = g(k); return s.trim() in UNITS ? UNITS[s.trim()] || 'one' : CJ.test(s) ? tr(s) : s; };
   return en.replace(/\{([a-z]?)([\d,]*)\}/g, (_, f, a) => {

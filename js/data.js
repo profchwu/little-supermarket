@@ -91,9 +91,7 @@ export const TASKS = {
 };
 export const HAIR = { short: '短髮', bob: '鮑伯頭', pony: '馬尾', buns: '雙丸子', curly: '捲髮', spiky: '刺蝟頭', long: '長直髮' };
 // 一開始就能戴的造型帽
-// 造型帽確認前先關閉；改成 true 就會出現在換造型
-export const SHOW_HATS = false;
-export const HATS = !SHOW_HATS ? {} : { santa: '聖誕老公公', apple: '紅蘋果', orange: '橘子', banana: '香蕉', watermelon: '西瓜', navel: '柳丁', pineapple: '鳳梨', sugarapple: '釋迦', grape: '葡萄', persimmon: '柿子', guava: '芭樂', dragonfruit: '火龍果', kiwi: '奇異果', melon: '哈密瓜' };
+export const HATS = { santa: '聖誕老公公', apple: '紅蘋果', orange: '橘子', banana: '香蕉', watermelon: '西瓜', navel: '柳丁', pineapple: '鳳梨', sugarapple: '釋迦', grape: '葡萄', persimmon: '柿子', guava: '芭樂', dragonfruit: '火龍果', kiwi: '奇異果', melon: '哈密瓜' };
 export const OUTFITS = { tee: 'T 恤短褲', hoodie: '連帽外套', overall: '吊帶褲', dress: '洋裝', stripe: '條紋衫' };
 export const HAIRC = ['#2b1c18', '#5a3421', '#9a5b2c', '#d99b3d', '#c4472e', '#4a5fb0', '#d3709b'];
 export const CLOTHC = ['#f0503c', '#ffb52e', '#2f93cc', '#46a35a', '#8f62c9', '#f08cae', '#3d4a5c'];

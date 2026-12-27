@@ -187,3 +187,10 @@ body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-to
 .giftbig{width:172px;height:172px;border-radius:26px;background:var(--paper);display:block;margin:0 auto 8px}.hats .none{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 2px;border-radius:12px;background:var(--paper);color:var(--soft)}
 
 @media(max-width:760px){.has-sheet #toast{width:max-content;max-width:88vw}}
+/* 選單七顆按鈕 */
+@media(max-width:760px) and (orientation:portrait) and (min-height:661px){#dock{gap:6px}#dock button{height:50px}}
+@media(max-width:760px) and (orientation:portrait) and (max-height:660px){#dock{gap:4px}#dock button{height:46px}}
+@media(max-height:560px) and (orientation:landscape){#track{width:min(236px,calc(100% - 380px))}}
+@media(min-width:761px) and (min-height:561px) and (max-height:740px){#dock{grid-template-columns:repeat(2,auto)}}
+@media(max-width:760px) and (orientation:portrait) and (min-height:661px) and (max-height:720px){#dock{grid-template-columns:repeat(2,auto);gap:6px;right:8px}#dock button{width:52px;height:50px}#track{left:8px;width:calc(100% - 134px)}}
+@media(pointer:coarse) and (min-width:761px) and (min-height:561px) and (max-height:800px){#dock{grid-template-columns:repeat(2,auto)}}

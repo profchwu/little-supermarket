@@ -4,7 +4,7 @@ import { PRODUCTS, P, ZONES, byZone, HATS, REWARDS, HAIR, OUTFITS, HAIRC, CLOTHC
 import { S, pick, int, salePrice, saleText } from './state.js';
 import { makeAtlas, productGeo, cartGeo, makeCharacter, part, merge, textTex, G3, FONT } from './models.js';
 import { createPhysics } from './physics.js';
-import { makePet, DECOR } from './decor.js';
+import { makePet, makeLizard, DECOR } from './decor.js';
 const { box, cyl, sph, lathe } = G3;
 const BAY = 1.3, FW = BAY * 6, SLOTS = [[-5.3, -9.3], [5.3, -9.3], [-5.3, -4.9], [5.3, -4.9], [-5.3, -.5], [5.3, -.5]];
 const COUNTER = [{ x: -5, z: 6.6 }, { x: 5, z: 6.6 }], GOAL = { x: 7.1, z: 9.35 }, KITCHEN = { x: -10.2, z: 8.6 }, OFFICE = { x: 10.2, z: 8.6 };
@@ -53,29 +53,37 @@ export async function createWorld(canvas, cb, progress) {
     }
     tagTex.needsUpdate = true;
   }
+  const OPEN = [[.36, .53], [.68, .17], [1, -.19]], TILT = .4; // 蔬果區：開放式斜面陳列（每層前緣的高度與深度）
   function fixture(zone, [cx, cz]) {
     const Z = ZONES[zone], cold = zone === 'chill' || zone === 'frozen', prod = zone === 'produce', fr = cold ? '#eef6f8' : prod ? '#c98d4e' : '#fff6e2', bd = cold ? '#d3e8f0' : prod ? '#b97a3c' : '#e9c896', a = [], g = new THREE.Group(); g.position.set(cx, 0, cz);
     const base = new THREE.Mesh(part(box(FW + .16, .22, 1.12), Z.color, { p: [cx, .11, cz] }), smat); base.receiveShadow = true; store.add(base); // 貨架暫時隱藏時，底座仍留在地上
     a.push(part(box(FW + .1, 2, .1), cold ? '#bfe2f0' : Z.pale, { p: [0, 1.08, -.5] }), part(box(FW + .16, .1, .7), fr, { p: [0, 2.09, -.2] }));
     for (const s of [-1, 1]) a.push(part(box(.1, 2.1, 1.05), fr, { p: [s * (FW / 2 + .04), 1.06, 0] }), part(box(.12, .5, 1.07), Z.color, { p: [s * (FW / 2 + .04), .4, 0] }));
-    const tiers = [[.32, .5], [.86, .4], [1.38, .3]];
+    const tiers = prod ? OPEN : [[.32, .5], [.86, .4], [1.38, .3]];
     tiers.forEach(([y, d]) => { a.push(part(box(FW, .05, d + .5), bd, { p: [0, y - .025, d - .5 + (d + .5) / 2 - d - 0] })); a.push(part(box(FW, .13, .03, .008), Z.color, { p: [0, y - .055, d + .01] })); });
     for (let i = 1; i < 6; i++) a.push(part(box(.035, 1.6, .07, .01), fr, { p: [-FW / 2 + i * BAY, 1.05, -.42] }));
     // 遮陽棚條紋
     for (let i = 0; i < 20; i++) { const w = (FW + .16) / 20; a.push(part(box(w, .04, .5, .008), i % 2 ? '#fffaf0' : Z.color, { p: [-(FW + .16) / 2 + w * (i + .5), 2.16, .33], r: [.38, 0, 0] }), part(cyl(w / 2, w / 2, .03, 12), i % 2 ? '#fffaf0' : Z.color, { p: [-(FW + .16) / 2 + w * (i + .5), 2.06, .565], r: [Math.PI / 2, 0, 0] })); }
     if (cold) { const gl = new THREE.Mesh(merge([part(box(FW - .1, .05, .06), '#fff', { p: [0, 1.99, .2] }), ...tiers.map(([y, d]) => part(box(FW - .1, .02, .03, .005), '#eaffff', { p: [0, y - .1, d + .03] }))]), new THREE.MeshBasicMaterial({ color: '#f4ffff' })); g.add(gl); }
     const mat = textTex(512, 128, (x, w, h) => { x.fillStyle = Z.color; x.globalAlpha = .3; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 44); x.fill(); x.globalAlpha = .55; x.lineWidth = 5; x.strokeStyle = '#fff'; x.setLineDash([18, 14]); x.beginPath(); x.roundRect(17, 17, w - 34, h - 34, 32); x.stroke(); }), mt = new THREE.Mesh(new THREE.PlaneGeometry(FW, 1.5), new THREE.MeshLambertMaterial({ map: mat, transparent: true, depthWrite: false })); mt.rotation.x = -Math.PI / 2; mt.position.set(cx, .008, cz + 1.42); mt.receiveShadow = true; store.add(mt);
+    if (prod) { // 開放式蔬果檯：沒有棚頂和高背板，木箱往前傾，從上方就看得到商品
+      a.length = 0; const wd = '#d9a05e', wd2 = '#b97a3c', side = new THREE.Shape(); [[-.6, .2], [-.6, .5], [.18, 1.32], [.54, 1.32], [.54, .2]].forEach(([x, y], k) => side[k ? 'lineTo' : 'moveTo'](x, y)); const sg3 = new THREE.ExtrudeGeometry(side, { depth: .07, bevelEnabled: true, bevelSize: .015, bevelThickness: .015, bevelSegments: 2 });
+      for (const k of [-1, 1]) a.push(part(sg3, Z.color, { p: [k * (FW / 2 + .03) - .035, 0, 0], r: [0, Math.PI / 2, 0] }));
+      a.push(part(box(FW + .06, 1.05, .06), wd2, { p: [0, .72, -.53] }), part(box(FW + .14, .07, .12, .02), wd, { p: [0, 1.31, -.5] }));
+      OPEN.forEach(([y, d]) => { const L = .4, cy = Math.sin(TILT) * L / 2, cd = Math.cos(TILT) * L / 2; a.push(part(box(FW, .035, L), wd, { p: [0, y + cy - .02, d - cd], r: [TILT, 0, 0] }), part(box(FW, .16, .035, .01), wd2, { p: [0, y - .02, d + .015] }), part(box(FW, .3, .03, .008), '#8f5f2e', { p: [0, y - .2, d - .03] })); for (let k = 0; k <= 6; k++) a.push(part(box(.035, .1, L, .01), wd2, { p: [-FW / 2 + k * BAY, y + cy + .035, d - cd], r: [TILT, 0, 0] })); for (let k = 0; k < 26; k++) a.push(part(sph(.05, 6, 4), k % 2 ? '#5fb552' : '#7cc75c', { p: [-FW / 2 + .15 + k * .3, y + Math.sin(TILT) * L + .012, d - Math.cos(TILT) * L + .01], s: [1.5, .5, .55], r: [.3, k, 0] })); });
+      for (const k of [-1.35, 1.35]) a.push(part(cyl(.03, .03, .95, 8), '#fff6e2', { p: [k, 1.7, -.5] }));
+    }
     const body = new THREE.Mesh(merge(a), smat); body.castShadow = body.receiveShadow = true; g.add(body);
     const st = textTex(768, 128, (x, w, h) => { x.fillStyle = Z.color; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 50); x.fill(); x.lineWidth = 7; x.strokeStyle = '#fffaf0'; x.stroke(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = `900 74px ${FONT}`; x.fillText(Z.name, 54, 68); x.font = `700 38px ${FONT}`; x.globalAlpha = .92; x.textAlign = 'right'; x.fillText(Z.en, w - 52, 70); });
-    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.3, .55), new THREE.MeshBasicMaterial({ map: st, transparent: true, side: THREE.FrontSide })); sg.position.set(0, 2.54, .1); const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z = .06; g.add(sg, sb);
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.3, .55), new THREE.MeshBasicMaterial({ map: st, transparent: true, side: THREE.FrontSide })); sg.position.set(0, prod ? 2.08 : 2.54, prod ? -.46 : .1); const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z = prod ? -.54 : .06; g.add(sg, sb);
     store.add(g); const fx = { x: cx, z: cz, parts: [g] }; fixtures.push(fx);
     phys.box(cx, cz, FW / 2 + .1, .58);
     byZone(zone).forEach((p, i) => {
       const bx = cx - FW / 2 + BAY * (i + .5), im = new THREE.InstancedMesh(productGeo[p.i], pmat, 24); im.receiveShadow = true;
       let k = 0;
-      for (const front of [1, 0]) for (const t of [1, 2, 0]) for (let c = 0; c < 4; c++) { const [y, d] = tiers[t]; e.set(0, (((c * 7 + t * 3 + p.i) % 5) - 2) * .045, 0); m4.compose(v1.set(bx - .465 + c * .31, y, cz + d - .13 - (1 - front) * .27), q.setFromEuler(e), one); im.setMatrixAt(k++, m4); }
+      for (const front of [1, 0]) for (const t of [1, 2, 0]) for (let c = 0; c < 4; c++) { const [y, d] = tiers[t]; if (prod) { const w = front ? .1 : .275, lay = p.id === 'carrot'; e.set(lay ? TILT - Math.PI / 2 : TILT * .7, (((c * 7 + t * 3 + p.i) % 5) - 2) * .12, 0); m4.compose(v1.set(bx - .465 + c * .31, y + Math.sin(TILT) * w + (lay ? .06 : 0), cz + d - Math.cos(TILT) * w + (lay ? .1 : 0)), q.setFromEuler(e), one); im.setMatrixAt(k++, m4); continue; } e.set(0, (((c * 7 + t * 3 + p.i) % 5) - 2) * .045, 0); m4.compose(v1.set(bx - .465 + c * .31, y, cz + d - .13 - (1 - front) * .27), q.setFromEuler(e), one); im.setMatrixAt(k++, m4); }
       im.computeBoundingSphere(); store.add(im); fx.parts.push(im); inst[p.id] = im;
-      const tg = tiers.map(([y, d]) => { const pg = new THREE.PlaneGeometry(.86, .2); const uv = pg.attributes.uv; for (let j = 0; j < 4; j++) uv.setXY(j, (p.i % 4 + uv.getX(j)) / 4, 1 - (Math.floor(p.i / 4) + 1 - uv.getY(j)) / 9); pg.translate(bx, y - .06, cz + d + .034); return pg; });
+      const tg = tiers.map(([y, d]) => { const pg = new THREE.PlaneGeometry(.86, .2); const uv = pg.attributes.uv; for (let j = 0; j < 4; j++) uv.setXY(j, (p.i % 4 + uv.getX(j)) / 4, 1 - (Math.floor(p.i / 4) + 1 - uv.getY(j)) / 9); pg.translate(bx, y - (prod ? .03 : .06), cz + d + .038); return pg; });
       const tm = new THREE.Mesh(merge(tg), tagTex.mat); store.add(tm); fx.parts.push(tm);
       bays.push({ id: p.id, x: bx, z: cz + 1.5, cx: bx, cz, box: new THREE.Box3(new THREE.Vector3(bx - BAY / 2, .2, cz - .5), new THREE.Vector3(bx + BAY / 2, 1.95, cz + .6)) });
     });
@@ -115,7 +123,6 @@ export async function createWorld(canvas, cb, progress) {
     const front = new THREE.Mesh(merge(fr), smat.clone()); front.position.set(0, 0, 11); front.name = 'front'; store.add(front); store.front = front;
     phys.box(0, -10.3, 13, .4); phys.box(0, 11.3, 13, .35); phys.box(-12.3, 0, .35, 12); phys.box(12.3, 0, .35, 12);
     S.layout.forEach((z, i) => fixture(z, SLOTS[i])); counter(COUNTER[0], 1); counter(COUNTER[1], 2);
-    phys.box(-3.3, 9.45, .17, .26, .7);
     // 料理教室
     {
       const { x, z } = KITCHEN, a = [part(box(2.6, .85, 1, .05), '#fff3d9', { p: [0, .42, 0] }), part(box(2.7, .08, 1.08, .03), '#c98d4e', { p: [0, .88, 0] }), part(box(.9, .05, .7, .02), '#31424a', { p: [-.6, .94, 0] }), part(cyl(.27, .24, .26, 18), '#f0503c', { p: [-.6, 1.09, 0] }), part(cyl(.285, .285, .03, 18), '#fffaf0', { p: [-.6, 1.23, 0] }), part(sph(.04), '#ffc93c', { p: [-.6, 1.27, 0] }), part(box(.6, .04, .4, .015), '#e2b77c', { p: [.5, .94, .1] }), part(cyl(.045, .045, .14, 9), '#f5832a', { p: [.42, .99, .1], r: [0, .5, Math.PI / 2] }), part(sph(.08), '#ee4b32', { p: [.66, 1.02, .08] })]; for (let i = -1; i < 2; i++) a.push(part(box(.72, .5, .04, .02), '#f6d79c', { p: [i * .82, .4, -.5] }), part(sph(.03), '#0d6b5c', { p: [i * .82 + .22, .5, -.53] }));
@@ -166,15 +173,16 @@ export async function createWorld(canvas, cb, progress) {
     const a = npcs.find(n => n.st === 'ask'); bubble.visible = !!a && on; if (a) { bubble.position.set(a.b.x, 1.98 + Math.sin(T * 3) * .05, a.b.z); if (bubble.position.distanceTo(cam.position) < 2.8) bubble.visible = false; }
   }
   // ---------- 店貓與澆水壺 ----------
-  const cat = { g: new THREE.Group(), x: -3.3, z: 9.5, t: 0, joy: 0 }; {
-    const O = '#f2a24a', W = '#fffaf0', a = [part(sph(.2, 16, 12), O, { p: [0, .19, -.05], s: [.95, .9, 1.35] }), part(sph(.13, 12, 9), W, { p: [0, .15, .1], s: [.9, .95, .8] })]; for (const s of [-1, 1]) a.push(part(sph(.06, 9, 7), W, { p: [s * .09, .05, .2], s: [.9, .8, 1.4] })); for (let i = 0; i < 3; i++) a.push(part(new THREE.TorusGeometry(.17, .014, 6, 14, 2.4), '#d07c28', { p: [0, .19, -.02 - i * .1], r: [0, 0, .37] }));
-    const h = [part(sph(.17, 18, 14), O, { s: [1.12, .95, .95] }), part(sph(.075, 10, 8), W, { p: [0, -.045, .125], s: [1.35, .85, .7] }), part(sph(.016, 6, 5), '#e2706a', { p: [0, -.012, .178] })]; for (const s of [-1, 1]) h.push(part(new THREE.ConeGeometry(.065, .12, 4), O, { p: [s * .1, .16, 0], r: [0, .78, -s * .25] }), part(sph(.022, 8, 6), '#2a1a17', { p: [s * .068, .03, .148], s: [.8, 1.25, .6] }), ...[-.25, .1].map(r => part(cyl(.003, .003, .13, 3), '#8a6a4a', { p: [s * .15, -.04 + r * .06, .13], r: [0, 0, Math.PI / 2 + s * r] })));
-    const tail = new THREE.Mesh(merge([part(new THREE.CapsuleGeometry(.035, .34, 4, 8), O, { p: [0, .19, 0] }), part(sph(.042, 8, 6), W, { p: [0, .38, 0] })]), smat), bd = new THREE.Mesh(merge(a), smat), hd = new THREE.Mesh(merge(h), smat); hd.position.set(0, .4, .16); tail.position.set(0, .16, -.28); tail.rotation.x = -.6; for (const m of [bd, hd, tail]) m.castShadow = true; Object.assign(cat, { hd, tail }); cat.g.add(bd, hd, tail); cat.g.position.set(cat.x, 0, cat.z); scene.add(cat.g);
-  }
+  // 店裡的動物：店貓、店狗會走來走去，蜥蜴每天躲在不同角落
+  const CATHOME = [-2.65, 4.35], NOOKS = [[-11.5, -8.72, 1.9], [11.5, -8.72, -1.9], [-11.45, 10.35, 2.2]];
+  const critter = (id, look, x, z) => { const m = makePet(look, smat); scene.add(m.g); return { id, m, g: m.g, h: 0, st: 'rest', t: 2 + Math.random() * 3, path: [], joy: 0, hop: 0, b: { x, z, r: .25, set(X, Z) { this.x = X; this.z = Z; } }, get x() { return this.b.x; }, get z() { return this.b.z; } }; };
+  const cat = critter('cat', 'shopcat', ...CATHOME), dog = critter('dog', 'shopdog', 2.5, 3.6), liz = { id: 'lizard', m: makeLizard(), h: 0, b: { x: 0, z: 0, r: .2 }, get x() { return this.b.x; }, get z() { return this.b.z; } }; scene.add(liz.m.g); liz.g = liz.m.g;
+  const critters = [cat, dog, liz], wand = new THREE.Mesh(merge([part(cyl(.012, .012, .8, 6), '#c98d4e', { p: [0, .4, 0] }), part(sph(.05, 9, 7), '#f08cae', { p: [0, .84, 0], s: [1, 1.6, 1] }), part(sph(.038, 8, 6), '#ffc93c', { p: [.05, .8, 0], s: [1, 1.7, 1] }), part(sph(.038, 8, 6), '#2f93cc', { p: [-.05, .8, 0], s: [1, 1.7, 1] })]), smat), toyBall = new THREE.Mesh(part(sph(.085, 14, 10), '#46a35a'), smat); wand.visible = toyBall.visible = false; toyBall.castShadow = true; scene.add(wand, toyBall);
   const can = new THREE.Mesh(merge([part(cyl(.1, .12, .2, 14), '#2f93cc', { p: [0, 0, 0] }), part(cyl(.022, .03, .26, 8), '#2f93cc', { p: [0, .06, .19], r: [.9, 0, 0] }), part(cyl(.05, .03, .04, 10), '#ffc93c', { p: [0, .15, .3], r: [.9, 0, 0] }), part(new THREE.TorusGeometry(.085, .015, 7, 16, 3.6), '#ffc93c', { p: [0, .05, -.12], r: [0, Math.PI / 2, 1.2] })]), smat); can.visible = false; scene.add(can);
   let water = null, kicks = 0; const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(.022, 6, 5), new THREE.MeshBasicMaterial({ color: '#5ab8ec' }), 24); drops.frustumCulled = false; drops.visible = false; scene.add(drops);
   // 店貓的領結與軟墊
-  { const bow = new THREE.Mesh(merge([...[-1, 1].map(s => part(sph(.05, 9, 7), '#e2442f', { p: [s * .05, .285, .235], s: [1.05, .75, .5] })), part(sph(.024, 7, 6), '#ffc93c', { p: [0, .285, .25] })]), smat), bed = new THREE.Mesh(merge([part(cyl(.42, .45, .07, 26), '#8f62c9', { p: [0, .035, 0] }), part(new THREE.TorusGeometry(.4, .06, 9, 28), '#c4a5e8', { p: [0, .08, 0], r: [Math.PI / 2, 0, 0] })]), smat); bed.position.set(cat.x, 0, cat.z); bed.receiveShadow = bow.castShadow = true; cat.g.add(bow); scene.add(bed); Object.assign(cat, { bow, bed }); }
+  let clock = 0;
+  { const bow = new THREE.Mesh(merge([...[-1, 1].map(s => part(sph(.05, 9, 7), '#e2442f', { p: [s * .05, .285, .235], s: [1.05, .75, .5] })), part(sph(.024, 7, 6), '#ffc93c', { p: [0, .285, .25] })]), smat), bed = new THREE.Mesh(merge([part(cyl(.42, .45, .07, 26), '#8f62c9', { p: [0, .035, 0] }), part(new THREE.TorusGeometry(.4, .06, 9, 28), '#c4a5e8', { p: [0, .08, 0], r: [Math.PI / 2, 0, 0] })]), smat); bed.position.set(CATHOME[0], 0, CATHOME[1]); bed.receiveShadow = bow.castShadow = true; cat.m.body.add(bow); scene.add(bed); Object.assign(cat, { bow, bed }); }
   // ---------- 寵物：跟著主角走，會繞開人和貨架 ----------
   const pet = { m: null, b: { x: 0, z: 0, r: .24, set(x, z) { this.x = x; this.z = z; } }, h: 0, path: null, re: 0 };
   function setPet() { const id = S.avatar.pet || ''; if ((pet.m?.id || '') === id) return; if (pet.m) { scene.remove(pet.m.g); pet.m.dispose(); pet.m = null; } if (!id) return; pet.m = makePet(id, smat); scene.add(pet.m.g); petHome(); pet.m.joy(); }
@@ -186,11 +194,45 @@ export async function createWorld(canvas, cb, progress) {
     if (d > (pet.path?.length ? .2 : pet.go ? .18 : .6)) { pet.go = true; const sp = Math.min(5, 1.2 + D * 1.7), [ux, uz] = steer(b.x, b.z, .24, dx / d, dz / d, people(pet), 1.1), s = Math.min(d, sp * dt); b.set(b.x + ux * s, b.z + uz * s); } else pet.go = false;
     settle(pet); v = Math.hypot(b.x - ox, b.z - oz) / dt; if (v > .25) pet.h = lerpA(pet.h, Math.atan2(b.x - ox, b.z - oz), Math.min(1, dt * 9)); else if (!pet.go) pet.h = lerpA(pet.h, Math.atan2(pl.body.x - b.x, pl.body.z - b.z), Math.min(1, dt * 3)); pet.m.g.visible = c.mode !== 'cash'; pet.m.g.position.set(b.x, 0, b.z); pet.m.g.rotation.y = pet.h; pet.m.update(dt, Math.min(v, 4));
   }
+  const rand = (a, b) => a + Math.random() * (b - a), HEART = new THREE.SpriteMaterial({ map: textTex(96, 96, x => { x.translate(48, 52); x.beginPath(); x.moveTo(0, 34); x.bezierCurveTo(-58, -4, -34, -46, 0, -18); x.bezierCurveTo(34, -46, 58, -4, 0, 34); x.fillStyle = '#f0506e'; x.fill(); x.lineWidth = 6; x.strokeStyle = '#fffaf0'; x.stroke(); }), depthTest: false }), hearts = Array.from({ length: 14 }, () => { const m = new THREE.Sprite(HEART); m.visible = false; m.renderOrder = 5; scene.add(m); return { m, l: 0 }; });
+  function love(x, y, z, n = 7) { let k = 0; for (const h of hearts) if (h.l <= 0 && k < n) { h.l = 1.6; h.d = k++ * .12; h.x = x + rand(-.3, .3); h.y = y; h.z = z + rand(-.1, .15); h.s = rand(.2, .34); } }
+  const near = c => Math.hypot(pl.body.x - c.x, pl.body.z - c.z);
+  /** 店貓、店狗：散步、坐下休息；主角靠近時停下來等人摸 */
+  function critterTick(c, dt) {
+    const b = c.b, D = near(c), ox = b.x, oz = b.z; let sp = 0, sit = false, face = null; c.joy = Math.max(0, c.joy - dt);
+    if (c.play) { const p = c.play; p.t += dt;
+      if (p.kind === 'wand') { // 逗貓棒：羽毛左右晃，橘子跟著撲
+        const a = p.a + Math.sin(p.t * 2.6) * 1.1; wand.visible = true; wand.position.set(pl.body.x + Math.sin(p.a) * .32, .68, pl.body.z + Math.cos(p.a) * .32); wand.scale.setScalar(1.25); wand.rotation.set(0, 0, 0); wand.rotateY(a); wand.rotateX(1 + Math.sin(p.t * 5.2) * .35); const tx = p.x + Math.sin(a) * .3, tz = p.z + Math.cos(a) * .3; face = [tx + Math.sin(p.t * 2.6) * .5, tz - .3]; b.set(b.x + (tx - b.x) * Math.min(1, dt * 5), b.z + (tz - b.z) * Math.min(1, dt * 5)); c.hop = Math.max(0, Math.sin(p.t * 5.2)) * .32;
+        if (p.t > 3.4) { wand.visible = false; c.hop = 0; c.play = null; c.t = 4; c.st = 'rest'; love(b.x, .75, b.z); c.m.joy(1.2); cb.played?.(c.id); }
+      } else { // 丟球：球飛出去，麻糬追上去叼回來
+        if (p.st === 0) { const k = Math.min(1, p.t / .7); toyBall.position.set(p.fx + (p.tx - p.fx) * k, .5 + Math.sin(k * Math.PI) * .9 - k * .415, p.fz + (p.tz - p.fz) * k); if (k >= 1) p.st = 1; }
+        const [gx, gz] = p.st < 2 ? [p.tx, p.tz] : [pl.body.x, pl.body.z], dx = gx - b.x, dz = gz - b.z, d = Math.hypot(dx, dz); if (d > .1 && p.t > .25) { const [ux, uz] = steer(b.x, b.z, .25, dx / d, dz / d, people(c), Math.min(1, d)), k = Math.min(d, 3.6 * dt); b.set(b.x + ux * k, b.z + uz * k); }
+        if (p.st === 1 && (d < .4 || p.t > 6)) p.st = 2; if (p.st === 2) { toyBall.position.set(b.x + Math.sin(c.h) * .36, .34, b.z + Math.cos(c.h) * .36); if (d < 1.2 || p.t > 11) { toyBall.visible = false; c.play = null; c.t = 5; c.st = 'rest'; love(b.x, .75, b.z); c.m.joy(1.6); cb.played?.(c.id); } }
+      }
+    } else if (c.joy > 0 || D < (pl.push ? 2.3 : 1.9)) { sit = c.joy <= 0; face = [pl.body.x, pl.body.z]; c.path = []; c.t = Math.max(c.t, 1.2); c.st = 'rest'; if (c.joy > 0 && c.meet) { const dx = c.meet[0] - b.x, dz = c.meet[1] - b.z, d = Math.hypot(dx, dz); if (d > .05) { const k = Math.min(d, 4 * dt); b.set(b.x + dx / d * k, b.z + dz / d * k); } } } // 被摸的時候會蹭過來
+    else if (c.st === 'rest') { sit = true; if ((c.t -= dt) <= 0) { const home = c === cat && Math.random() < .25, [x, z] = home ? CATHOME : c === dog && Math.random() < .45 && D < 9 && pl.body.z < 5 ? [pl.body.x + rand(-1.6, 1.6), pl.body.z + rand(-.6, .8)] : [rand(-8, 8), pick([rand(1.6, 4.6), rand(1.6, 4.6), -2.7, -7])]; c.path = route(b.x, b.z, Math.max(-10.5, Math.min(10.5, x)), Math.max(-7.2, Math.min(5, z))); c.st = 'walk'; c.jam = 0; c.home = home; } }
+    else { const [tx, tz] = c.path[0] || [b.x, b.z], dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz); c.jam += dt; if (d < .35 || !c.path.length || c.jam > 25) { c.path.shift(); if (!c.path.length || c.jam > 25) { c.path = []; c.st = 'rest'; c.t = c.home ? rand(9, 14) : rand(2.5, 6); } } else { sp = c === dog ? 1.5 : 1.15; const [ux, uz] = steer(b.x, b.z, .25, dx / d, dz / d, people(c), 1.1), k = Math.min(d, sp * dt); b.set(b.x + ux * k, b.z + uz * k); } }
+    settle(c); const mx = b.x - ox, mz = b.z - oz, v = Math.hypot(mx, mz) / dt; if (face) c.h = lerpA(c.h, Math.atan2(face[0] - b.x, face[1] - b.z), Math.min(1, dt * 7)); else if (v > .2) c.h = lerpA(c.h, Math.atan2(mx, mz), Math.min(1, dt * 7));
+    const onBed = c === cat && S.deco.cat_bed && Math.hypot(b.x - CATHOME[0], b.z - CATHOME[1]) < .4; c.g.position.set(b.x, (onBed ? .07 : 0) + c.hop, b.z); c.g.rotation.y = c.h; c.m.update(dt, Math.min(v, 3.6), sit);
+  }
+  const camNow = () => c.cy;
+  /** 主角和動物互動：先面向牠再伸手摸，牠會開心回應 */
+  function petCritter(id, act) {
+    const c = critters.find(c => c.id === id); if (!c || c.play || near(c) > 3) return false; pl.path = null; ring.visible = false; let a = Math.atan2(c.x - pl.body.x, c.z - pl.body.z); const free = (t, r, m) => { const x = pl.body.x + Math.sin(t) * r, z = pl.body.z + Math.cos(t) * r; return !rects.some(([X, Z, w, h]) => Math.abs(x - X) < w + m && Math.abs(z - Z) < h + m); };
+    if (c !== liz && act !== 'ball') { // 貓狗繞到主角左右側，鏡頭才看得到
+      const side = camNow() + Math.PI / 2, s = Math.sign(Math.sin(a) * Math.sin(side) + Math.cos(a) * Math.cos(side)) || 1, L = side - .3, M = side + Math.PI + .3, first = s > 0 ? L : M, other = s > 0 ? M : L, dist = act === 'wand' ? 1.2 : .84; a = free(first, dist, .28) ? first : free(other, dist, .28) ? other : a; c.meet = [pl.body.x + Math.sin(a) * dist, pl.body.z + Math.cos(a) * dist];
+    } else c.meet = null;
+    if (!pl.push) pl.h = pl.faceTo = a; pl.look = { a, t: act === 'wand' ? 3.6 : 2.1 }; pl.goalPet = { id, until: Date.now() + 9000 }; if (pl.push) pl.look.park = a + ([2.6, -2.6, 1.8, -1.8].find(t => free(a + t, .97, .42)) ?? 1.8);
+    if (act === 'wand') { c.play = { kind: 'wand', t: 0, a, x: pl.body.x + Math.sin(a) * 1.2, z: pl.body.z + Math.cos(a) * 1.2 }; pl.ch.pat(1.7); return true; }
+    if (act === 'ball') { let best = null; for (let i = 0; i < 24 && !best; i++) { const t = a + rand(-1.5, 1.5) * (i / 6 + .3), d = rand(2.6, 4.6), x = pl.body.x + Math.sin(t) * d, z = pl.body.z + Math.cos(t) * d; if (Math.abs(x) < 10.8 && z > -8 && z < 5.4 && region(z) === region(pl.body.z) && !rects.some(([X, Z, w, h]) => Math.abs(x - X) < w + .4 && Math.abs(z - Z) < h + .4)) best = [x, z]; } best ||= [pl.body.x + (pl.body.x > 0 ? -2 : 2), pl.body.z]; toyBall.visible = true; c.play = { kind: 'ball', st: 0, t: 0, fx: pl.body.x, fz: pl.body.z, tx: best[0], tz: best[1] }; pl.ch.kick(); return true; }
+    c.joy = 2.2; c.m.joy(c === liz ? 3 : 2); pl.ch.pat(); love(c.x, c === liz ? .4 : .7, c.z, c === liz ? 6 : 8); return true;
+  }
   function toysTick(dt) {
-    cat.bow.visible = !!S.deco.cat_bow; cat.bed.visible = !!S.deco.cat_bed; cat.g.position.y0 = S.deco.cat_bed ? .06 : 0;
-    for (const u of anim) { u.fish?.forEach((f, i) => { const t = cat.t * (.5 + i * .13) + i * 2; f.position.x = Math.sin(t) * .52; f.position.y = .84 + (i % 3) * .12 + Math.sin(t * 2.3) * .025; f.rotation.y = Math.cos(t) > 0 ? 0 : Math.PI; }); if (u.blink && !still) u.blink.forEach((m, i) => m.visible = Math.floor(cat.t * 1.2) % 3 !== i); if (u.hands) { u.hands[0].rotation.z = -S.clock / 720 * Math.PI * 2; u.hands[1].rotation.z = -(S.clock % 60) / 60 * Math.PI * 2; } }
-    cat.t += dt; cat.joy = Math.max(0, cat.joy - dt); const j = cat.joy > 0; cat.tail.rotation.z = Math.sin(cat.t * (j ? 7 : 1.8)) * (j ? .7 : .4); cat.hd.rotation.z = j ? Math.sin(cat.t * 6) * .16 : Math.sin(cat.t * .7) * .05; cat.hd.rotation.y = lerpA(cat.hd.rotation.y, Math.max(-.9, Math.min(.9, Math.hypot(pl.body.x - cat.x, pl.body.z - cat.z) < 3 ? lerpA(0, Math.atan2(pl.body.x - cat.x, pl.body.z - cat.z) - cat.g.rotation.y, 1) : 0)), Math.min(1, dt * 4)); cat.g.position.y = j ? Math.abs(Math.sin(cat.t * 7)) * .07 : 0; cat.g.position.y += cat.g.position.y0 || 0;
-    for (const p of plants) { const lv = S.grow?.[p.x + ',' + p.z] || 0, k = p.s * (.86 + lv * .09); p.k += (k - p.k) * Math.min(1, dt * 3); p.m.scale.setScalar(p.k); p.fl.scale.setScalar(p.k * Math.min(1, lv / 2) || .001); p.fl.visible = lv > 0; p.m.rotation.z = p.fl.rotation.z = water?.p === p ? Math.sin(cat.t * 9) * .035 : 0; }
+    clock += dt; for (const h of hearts) { if (h.l <= 0) continue; if (h.d > 0) { h.d -= dt; continue; } h.l -= dt; h.y += dt * .62; h.m.visible = h.l > 0; h.m.position.set(h.x + Math.sin(h.l * 5) * .06, h.y, h.z); h.m.scale.setScalar(h.s * Math.min(1, h.l * 3)); }
+    critterTick(cat, dt); critterTick(dog, dt); { const [x, z, h] = NOOKS[S.day % 3]; liz.b.x = x; liz.b.z = z; liz.g.position.x = x; liz.g.position.z = z; const D = near(liz); liz.h = lerpA(liz.h, D < 2.2 ? Math.atan2(pl.body.x - x, pl.body.z - z) : h, Math.min(1, dt * 5)); liz.g.rotation.y = liz.h; liz.m.update(dt, D < 2.2); }
+    cat.bow.visible = !!S.deco.cat_bow; cat.bed.visible = !!S.deco.cat_bed;
+    for (const u of anim) { u.fish?.forEach((f, i) => { const t = clock * (.5 + i * .13) + i * 2; f.position.x = Math.sin(t) * .52; f.position.y = .84 + (i % 3) * .12 + Math.sin(t * 2.3) * .025; f.rotation.y = Math.cos(t) > 0 ? 0 : Math.PI; }); if (u.blink && !still) u.blink.forEach((m, i) => m.visible = Math.floor(clock * 1.2) % 3 !== i); if (u.hands) { u.hands[0].rotation.z = -S.clock / 720 * Math.PI * 2; u.hands[1].rotation.z = -(S.clock % 60) / 60 * Math.PI * 2; } }
+    for (const p of plants) { const lv = S.grow?.[p.x + ',' + p.z] || 0, k = p.s * (.86 + lv * .09); p.k += (k - p.k) * Math.min(1, dt * 3); p.m.scale.setScalar(p.k); p.fl.scale.setScalar(p.k * Math.min(1, lv / 2) || .001); p.fl.visible = lv > 0; p.m.rotation.z = p.fl.rotation.z = water?.p === p ? Math.sin(clock * 9) * .035 : 0; }
     if (water) { water.t += dt; const { p } = water, a = Math.atan2(p.x - pl.body.x, p.z - pl.body.z), T = Math.min(1, water.t * 3); can.visible = drops.visible = true; can.position.set(p.x - Math.sin(a) * .5, 1.38, p.z - Math.cos(a) * .5); can.rotation.set(0, a, 0); can.rotateX(.75 * T); for (let i = 0; i < 24; i++) { const f = (water.t * 1.7 + i / 24) % 1; drops.setMatrixAt(i, m4.compose(v1.set(p.x - Math.sin(a) * (.2 - f * .16) + Math.sin(i * 2.4) * .07, 1.42 - f * f * .75, p.z - Math.cos(a) * (.2 - f * .16) + Math.cos(i * 2.4) * .07), q.identity(), cp.setScalar(water.t < .3 ? 0 : 1))); } drops.instanceMatrix.needsUpdate = true; if (water.t > 1.9) { can.visible = drops.visible = false; burst(p.x, 1.4, p.z, 22); water = null; cb.watered?.(p.x + ',' + p.z); } }
     for (const o of balls) { const p = o.m.position; if (!o.in && p.x > GOAL.x + .12 && p.x < GOAL.x + .85 && Math.abs(p.z - GOAL.z) < .85 && p.y < 1.15) { o.in = 1.6; burst(GOAL.x, 1.3, GOAL.z, 70); cb.goal?.(); } else if (o.in && (o.in -= dt) <= 0) { o.in = 0; o.b.reset(o.home[0], .6, o.home[1]); } }
   }
@@ -220,7 +262,7 @@ export async function createWorld(canvas, cb, progress) {
   const clerks = COUNTER.map((c, i) => { const body = phys.npc(c.x, c.z + 1.05), ch = makeCharacter({ ...look(i + 8), hair: ['bob', 'short'][i], outfit: 'tee', cloth: '#ffb52e', hat: '' }, { staff: true }); ch.g.position.set(c.x, 0, c.z + 1.05); ch.g.rotation.y = Math.PI; scene.add(ch.g); ch.body = body; return ch; });
   // ---------- 人與人的碰撞：大家都是實體，互相繞開，不會穿過去 ----------
   const myR = () => HOOD(S.avatar.hat) ? .5 : .36;
-  function people(me) { const out = []; if (me !== pl) { out.push({ x: pl.body.x, z: pl.body.z, r: myR() }); if (pl.push) out.push({ x: cart.body.x, z: cart.body.z, r: .42 }); } for (const n of npcs) if (n !== me && n.st !== 'away') out.push({ x: n.b.x, z: n.b.z, r: n.b.r }); clerks.forEach((k, i) => { if (!(i === 1 && S.role === 'cashier')) out.push({ x: COUNTER[i].x, z: COUNTER[i].z + 1.05, r: .38 }); }); out.push({ x: cat.x, z: cat.z, r: .28 }); return out; }
+  function people(me, only) { const out = []; if (me !== pl) { out.push({ x: pl.body.x, z: pl.body.z, r: myR() }); if (pl.push) out.push({ x: cart.body.x, z: cart.body.z, r: .42 }); } for (const n of npcs) if (n !== me && n.st !== 'away') out.push({ x: n.b.x, z: n.b.z, r: n.b.r }); clerks.forEach((k, i) => { if (!(i === 1 && S.role === 'cashier')) out.push({ x: COUNTER[i].x, z: COUNTER[i].z + 1.05, r: .38 }); }); if (!only) for (const k of [cat, dog]) if (k !== me) out.push({ x: k.x, z: k.z, r: k.b.r }); return out; }
   /** 前方有人時往旁邊偏；正面相遇時雙方都靠右 */
   function steer(x, z, r, ux, uz, list, look, flip = 1) { let ax = 0, az = 0; const rx = -uz, rz = ux; for (const o of list) { const ox = o.x - x, oz = o.z - z, f = ox * ux + oz * uz, l = ox * rx + oz * rz, R = r + o.r + .1; if (f < -.1 || f > look || Math.abs(l) > R) continue; const side = (Math.abs(l) < .16 ? 1 : -Math.sign(l)) * flip, w = (1 - Math.max(0, f - r - o.r) / look) * 1.9; ax += rx * side * w; az += rz * side * w; } const vx = ux + ax, vz = uz + az, d = Math.hypot(vx, vz) || 1; return [vx / d, vz / d]; }
   /** 位置修正：不和任何人、貨架或牆重疊 */
@@ -278,6 +320,12 @@ export async function createWorld(canvas, cb, progress) {
   function tap(ev) {
     if (c.mode !== 'play' && c.mode !== 'cash') return; const r = canvas.getBoundingClientRect(); nd.set((ev.clientX - r.left) / r.width * 2 - 1, 1 - (ev.clientY - r.top) / r.height * 2); ray.setFromCamera(nd, cam);
     if (c.mode === 'cash') { const h = ray.intersectObjects(belt.children)[0]; if (h) cb.belt?.(h.object.userData.line); return; }
+    { // 直接點動物、皮球或盆栽：近的馬上互動，遠的走過去再互動
+      let hitC = null, hd = 1e9; for (const c of critters) { const q = ray.ray.distanceSqToPoint(v1.set(c.x, c === liz ? .12 : .32, c.z)), k = v1.distanceTo(cam.position); if (q < (c === liz ? .075 : .13) && k < hd) { hd = k; hitC = c; } }
+      if (hitC) { pl.goalPet = { id: hitC.id, until: Date.now() + 20000 }; if (near(hitC) < reach()) cb.critter?.(hitC.id); else { pl.chaseN = 0; chase(hitC); } return; }
+      const o = balls.find(o => ray.ray.distanceSqToPoint(o.m.position) < .09); if (o) { if (nearBall(2.1) === o) cb.kick?.(); else walkTo(o.m.position.x - (o.m.position.x > pl.body.x ? 1 : -1), o.m.position.z); return; }
+      const w = plants.find(p => ray.ray.distanceSqToPoint(v1.set(p.x, .9, p.z)) < .16); if (w) { if (Math.hypot(pl.body.x - w.x, pl.body.z - w.z) < 2) cb.plant?.(w.x + ',' + w.z); else walkTo(w.x * (Math.abs(w.x) > 3 ? .93 : 1), w.z + (w.z < 0 ? 1.1 : -1.2)); return; }
+    }
     const who = npcs.find(n => n.st === 'ask' && ray.ray.distanceSqToPoint(v1.set(n.b.x, 1.1, n.b.z)) < .3); if (pet.m && ray.ray.distanceSqToPoint(v1.set(pet.b.x, .3, pet.b.z)) < .09) { cb.pet?.(); return; }
     if (who) { walkTo(who.b.x, who.b.z + (pl.push ? 1.75 : .9)); return; }
     let best = null, bd = 1e9; for (const b of bays) if (ray.ray.direction.z < 0 && ray.ray.intersectBox(b.box, hit)) { const d = hit.distanceTo(cam.position); if (d < bd) { bd = d; best = b; } }
@@ -286,16 +334,18 @@ export async function createWorld(canvas, cb, progress) {
     if (ray.ray.intersectPlane(ground, hit) && Math.abs(hit.x) < 11.6 && hit.z > -8.4 && hit.z < 10.6) walkTo(hit.x, hit.z);
   }
   let forced = null, sel = null;
-  function walkTo(x, z, id) { pl.path = route(pl.body.x, pl.body.z, x, z); pl.goalId = id || null; if (!id) forced = null; pl.stuck = pl.retry = 0; ring.position.set(x, .02, z); ring.visible = true; }
+  function chase(c) { const a = Math.atan2(pl.body.x - c.x, pl.body.z - c.z), k = pl.push ? 1.9 : 1.1; let x = c.x + Math.sin(a) * k, z = c.z + Math.cos(a) * k; if (c === liz && c.z > 0) { [x, z] = pl.body.z > 9.3 && pl.body.x < -7 ? [-10, 10.15] : [-7.7, 9.95]; } else if (c === liz || rects.some(([X, Z, w, h]) => Math.abs(x - X) < w + .4 && Math.abs(z - Z) < h + .4)) { x = c === liz ? c.x * .92 : c.x; z = c === liz ? c.z + 1 : c.z; } walkTo(x, z); pl.chase = c; if (c.st) { c.st = 'rest'; c.path = []; c.t = Math.max(c.t, 7); } }
+  function walkTo(x, z, id) { pl.chase = null; pl.path = route(pl.body.x, pl.body.z, x, z); pl.goalId = id || null; if (!id) forced = null; pl.stuck = pl.retry = 0; ring.position.set(x, .02, z); ring.visible = true; }
   const goBay = id => { const b = bays.find(b => b.id === id); if (b) walkTo(b.x, b.cz + (pl.push ? 2 : 1.5), id); };
   const SPOTS = { checkout: { x: COUNTER[0].x, z: 5.0, r: 1.7 }, register: { x: COUNTER[1].x, z: 7.7, r: 1.4 }, kitchen: { x: KITCHEN.x, z: 7.0, r: 1.9 }, office: { x: OFFICE.x, z: 7.0, r: 1.9 } };
-  function toy() { const x = pl.body.x, z = pl.body.z, R = pl.push ? 1.9 : 1.35; if (Math.hypot(x - cat.x, z - cat.z) < R) return { kind: 'cat' }; const p = plants.find(p => Math.hypot(x - p.x, z - p.z) < R + .25); if (p) return { kind: 'plant', id: p.x + ',' + p.z }; const b = nearBall(R); return b ? { kind: 'ball', id: balls.indexOf(b) } : null; }
+  function toy() { const x = pl.body.x, z = pl.body.z, R = pl.push ? 1.9 : 1.35; const p = plants.find(p => Math.hypot(x - p.x, z - p.z) < R + .25); if (p) return { kind: 'plant', id: p.x + ',' + p.z }; const b = nearBall(R); return b ? { kind: 'ball', id: balls.indexOf(b) } : null; }
+  const reach = () => pl.push ? 2.25 : 1.75, beast = () => { let m = null, d = reach(); for (const c of critters) { const k = near(c); if (k < d && !c.play) { d = k; m = c; } } return m && { kind: 'critter', id: m.id }; };
   function findSel() {
-    if (water) return null; const x = pl.body.x, z = pl.body.z;
+    if (water || critters.some(c => c.play)) return null; const x = pl.body.x, z = pl.body.z; if (pl.goalPet && Date.now() < pl.goalPet.until) { const k = critters.find(k => k.id === pl.goalPet.id); if (near(k) < reach() + .35) return { kind: 'critter', id: k.id }; }
     const who = npcs.find(n => n.st === 'ask' && Math.hypot(n.b.x - x, n.b.z - z) < (pl.push ? 2 : 1.4)); const goal = forced && bays.find(b => b.id === forced), atGoal = goal && Math.abs(x - goal.x) < .9 && z > goal.cz + .5 && z < goal.cz + 3.1;
     if (who && !atGoal) return { kind: 'npc', npc: who, id: who.i };
     for (const [k, s] of Object.entries(SPOTS)) if (Math.hypot(x - s.x, z - s.z) < s.r && !(k === 'checkout' && S.role !== 'customer') && !(k === 'register' && S.role !== 'cashier')) return { kind: k };
-    let best = null, bd = 1.35; for (const b of bays) { const d = Math.hypot(x - b.x, (z - b.z) * .8) - (b.id === forced ? .7 : 0); if (z > b.cz + .5 && z < b.cz + 3.1 && d < bd) { bd = d; best = b; } } return best ? { kind: 'bay', id: best.id, bay: best } : toy();
+    let best = null, bd = 1.35; for (const b of bays) { const d = Math.hypot(x - b.x, (z - b.z) * .8) - (b.id === forced ? .7 : 0); if (z > b.cz + .5 && z < b.cz + 3.1 && d < bd) { bd = d; best = b; } } return best ? { kind: 'bay', id: best.id, bay: best } : beast() || toy();
   }
 
   function playerTick(dt) {
@@ -303,19 +353,22 @@ export async function createWorld(canvas, cb, progress) {
     const gp = navigator.getGamepads?.()[0]; if (gp?.connected && c.mode === 'play') { const d = v => Math.abs(v) > .18 ? v : 0; ix += d(gp.axes[0]); iy += d(gp.axes[1]); c.yaw -= d(gp.axes[2] || 0) * dt * 2.4; c.pitch = Math.max(.12, Math.min(1.15, c.pitch + d(gp.axes[3] || 0) * dt * 1.4)); const p = gp.buttons[0]?.pressed; if (p && !pl.gp) cb.key?.('e'); pl.gp = p; }
     let len = Math.min(1, Math.hypot(ix, iy)), wx = 0, wz = 0; const b = pl.body, run = K('shift') || Math.hypot(joy.x, joy.y) > .96, max = (pl.push ? 2.9 : 3.3) * (run || (pl.path && Math.hypot(pl.path.at(-1)[0] - b.x, pl.path.at(-1)[1] - b.z) > 4) ? 1.42 : 1);
     if (len > .12 && !cb.blocked?.()) { pl.path = null; ring.visible = false; const a = Math.atan2(ix, iy) + c.cy; wx = Math.sin(a) * len; wz = Math.cos(a) * len; pl.want = [Math.sin(a), Math.cos(a)]; }
-    else if (pl.path?.length) { const [tx, tz] = pl.path[0], dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz); if (d < (pl.path.length > 1 ? people(pl).some(o => Math.hypot(o.x - tx, o.z - tz) < 1) ? 1.3 : .5 : .2)) { pl.path.shift(); if (!pl.path.length) { pl.path = null; ring.visible = false; if (pl.goalId) { forced = pl.goalId; pl.faceTo = Math.PI; } } } else { const k = Math.min(1, d * 3 + .25), [ux, uz] = d > .7 ? steer(b.x, b.z, pl.push ? .5 : .36, dx / d, dz / d, people(pl), Math.min(pl.push ? 2.6 : 1.9, d + .2), pl.flip || 1) : [dx / d, dz / d]; wx = ux * k; wz = uz * k; len = k; pl.want = [dx / d, dz / d]; } }
+    else if (pl.path?.length) { const [tx, tz] = pl.path[0], dx = tx - b.x, dz = tz - b.z, d = Math.hypot(dx, dz); if (d < (pl.path.length > 1 ? people(pl).some(o => Math.hypot(o.x - tx, o.z - tz) < 1) ? 1.3 : .5 : .2)) { pl.path.shift(); if (!pl.path.length) { pl.path = null; ring.visible = false; if (pl.goalId) { forced = pl.goalId; pl.faceTo = Math.PI; } } } else { const k = Math.min(1, d * 3 + .25), [ux, uz] = d > .7 ? steer(b.x, b.z, pl.push ? .5 : .36, dx / d, dz / d, people(pl, true), Math.min(pl.push ? 2.6 : 1.9, d + .2), pl.flip || 1) : [dx / d, dz / d]; wx = ux * k; wz = uz * k; len = k; pl.want = [dx / d, dz / d]; } }
     else len = 0;
     const moving = Math.hypot(wx, wz) > .05; pl.sp += ((moving ? max : 0) - pl.sp) * Math.min(1, dt * 10); if (moving) { pl.faceTo = undefined; pl.dx = wx; pl.dz = wz; pl.h = lerpA(pl.h, Math.atan2(wx, wz), Math.min(1, dt * (pl.push ? 7 : 11))); } else if (pl.faceTo !== undefined && !pl.push) pl.h = lerpA(pl.h, pl.faceTo, Math.min(1, dt * 6));
     const ox = b.x, oz = b.z, v = moving ? pl.sp * dt : 0;
     let mx = (pl.dx || 0) * v, mz = (pl.dz || 0) * v;
-    if (pl.push) { // 購物車先走，被擋住時會把人也擋住
+    if (pl.push && pl.look?.park !== undefined && !moving) { // 摸動物時先把推車停到旁邊，不要擋在中間
+      const k = cart.body, A = pl.look.park, gx = b.x + Math.sin(A) * .97 - k.x, gz = b.z + Math.cos(A) * .97 - k.z, d = Math.hypot(gx, gz), f = d ? Math.min(1, 4.5 * dt / d) : 0; k.move(gx * f, gz * f); pl.h = Math.atan2(k.x - b.x, k.z - b.z); mx = mz = 0; cart.g.position.set(k.x, 0, k.z); cart.g.rotation.y = pl.h;
+    } else if (pl.push) { // 購物車先走，被擋住時會把人也擋住
       const R = .97, k = cart.body, gx = b.x + mx + Math.sin(pl.h) * R, gz = b.z + mz + Math.cos(pl.h) * R; k.move(gx - k.x, gz - k.z); let hx = k.x - b.x, hz = k.z - b.z; const hd = Math.hypot(hx, hz);
       if (hd > 1.9) k.set(b.x, b.z + .01); else { if (hd > .3) pl.h = lerpA(pl.h, Math.atan2(hx, hz), .35); mx = k.x - Math.sin(pl.h) * R - b.x; mz = k.z - Math.cos(pl.h) * R - b.z; const l = Math.hypot(mx, mz), cap = (pl.sp + .7) * dt + .002; if (l > cap) { mx *= cap / l; mz *= cap / l; } if (!moving && l < .004) mx = mz = 0; }
       cart.g.position.set(b.x + Math.sin(pl.h) * R, 0, b.z + Math.cos(pl.h) * R); cart.g.rotation.y = pl.h;
     }
+    if (pl.chase) { const k = pl.chase; if (near(k) < reach() - .1) { pl.chase = null; pl.path = null; ring.visible = false; cb.critter?.(k.id); } else if (len > .12 && !pl.path) pl.chase = null; else if (!pl.path) { if (++pl.chaseN < 6) chase(k); else pl.chase = null; } }
     b.move(mx, mz); const real = Math.hypot(b.x - ox, b.z - oz) / dt;
     if (pl.path) { pl.stuck = real < .35 ? pl.stuck + dt : 0; if (pl.stuck > (pl.path.length > 1 ? 1 : .5)) { pl.stuck = 0; if ((pl.path.length > 1 || Math.hypot(pl.path[0][0] - b.x, pl.path[0][1] - b.z) > .9) && (pl.retry || 0) < 14) { pl.retry = (pl.retry || 0) + 1; pl.flip = -(pl.flip || 1); const [x, z] = pl.path.at(-1), m = mid[region(b.z)]; pl.path = [[b.x, m], ...route(b.x, m, x, z)]; } else { if (pl.goalId) forced = pl.goalId; pl.path = null; ring.visible = false; } } }
-    pl.root.position.set(b.x, 0, b.z); if (pl.show > 0) pl.show -= dt; pl.turn = lerpA(pl.turn ?? pl.h, pl.show > 0 ? c.cy + .15 : pl.h, pl.show > 0 || Math.abs(Math.sin((pl.turn - pl.h) / 2)) > .02 ? Math.min(1, dt * 10) : 1); pl.root.rotation.y = pl.turn; pl.ch.update(dt, moving ? Math.min(real, 4) : 0, pl.push);
+    pl.root.position.set(b.x, 0, b.z); if (pl.show > 0) pl.show -= dt; if (pl.look && (pl.look.t -= dt) <= 0) pl.look = null; pl.turn = lerpA(pl.turn ?? pl.h, pl.look ? pl.look.a : pl.show > 0 ? c.cy + .15 : pl.h, pl.look || pl.show > 0 || Math.abs(Math.sin((pl.turn - pl.h) / 2)) > .02 ? Math.min(1, dt * 10) : 1); pl.root.rotation.y = pl.turn; if (moving) pl.look = null; pl.ch.update(dt, moving ? Math.min(real, 4) : 0, pl.push && !pl.look);
   }
   const seg = new THREE.Line3(), want = new THREE.Vector3(), head = new THREE.Vector3(), rr = new THREE.Ray();
   function camTick(dt) {
@@ -345,7 +398,7 @@ export async function createWorld(canvas, cb, progress) {
     playerTick(dt); { const f = QS(0), k = n => n.ready ? -1 : Math.hypot(n.b.x - f.x, n.b.z - f.z); queue.sort((a, b) => k(a) - k(b)); } // 先走到的先排，不會卡在別人後面
     npcs.forEach(n => npcTick(n, dt)); askTick(dt); fxTick(dt); toysTick(dt); petTick(dt); clerks.forEach((k, i) => { k.g.visible = !(i === 1 && S.role === 'cashier'); k.body.solid(k.g.visible); k.update(dt, 0, false); });
     phys.step(dt); balls.forEach(o => o.b.read(o.m));
-    const s = c.mode === 'play' && S.started ? findSel() : null, key = s ? s.kind + (s.id || '') : ''; sel = s; frame.visible = !!s?.bay; if (s?.bay) frame.position.set(s.bay.cx, 1.02, s.bay.cz + .57);
+    const s = c.mode === 'play' && S.started ? findSel() : null, key = s ? s.kind + (s.id || '') : ''; sel = s; frame.visible = !!s?.bay; if (s?.bay) { const low = P[s.id].zone === 'produce'; frame.scale.y = low ? .74 : 1; frame.position.set(s.bay.cx, low ? .86 : 1.02, s.bay.cz + .57); }
     if (key !== selKey) { selKey = key; cb.select?.(s); }
     ring.scale.setScalar(1 + Math.sin(performance.now() * .006) * .1); camTick(dt);
   }
@@ -362,13 +415,13 @@ export async function createWorld(canvas, cb, progress) {
     role() { pl.ready = 1; dress(); pl.path = null; pl.push = S.role === 'customer'; cart.g.visible = pl.push; if (S.role === 'cashier') { pl.body.set(COUNTER[1].x, COUNTER[1].z + 1.05); pl.h = Math.PI; } else if (S.role === 'manager') { pl.body.set(9.2, 6.4); pl.h = Math.PI; } else { pl.body.set(0, 4.6); pl.h = Math.PI; } if (pl.push) cart.body.set(pl.body.x, pl.body.z - .97); else cart.body.set(0, 40); petHome(); c.yaw = c.cy = 0; npcs.forEach(n => { if (S.role === 'cashier' && n.st === 'browse') n.left = Math.min(n.left, 1); }); selKey = '?'; },
     /** 帽子選單的小圖：借用同一個畫布畫完立刻還原，不會閃爍 */
     hatThumb(id) { const s = new THREE.Scene(), l = new THREE.DirectionalLight('#fff0dc', 2.05), ch = makeCharacter({ ...S.avatar, hat: id, hair: 'short' }), k = new THREE.PerspectiveCamera(24, 1, .1, 9); l.position.set(1.5, 3, 4); ch.update(.01, 0, false); ch.g.rotation.y = -.35; s.add(new THREE.HemisphereLight('#fffaf0', '#f0d2b0', 2.35), l, ch.g); const tall = ['banana', 'pineapple', 'dragonfruit', 'grape'].includes(id); k.position.set(0, 1.45, tall ? 4.2 : 3.5); k.lookAt(0, tall ? 1.36 : 1.2, 0); const bg = scene.background; renderer.setPixelRatio(1); renderer.setSize(144, 144, false); renderer.setClearColor(0, 0); renderer.render(s, k); const u = canvas.toDataURL('image/png'); ch.dispose(); resize(); renderer.render(scene, cam); return u; },
-    kick, water(id) { const p = plants.find(p => p.x + ',' + p.z === id); if (p && !water) { pl.path = null; pl.faceTo = pl.h = Math.atan2(p.x - pl.body.x, p.z - pl.body.z); water = { p, t: 0 }; } }, pet() { cat.joy = 2.4; burst(cat.x, .8, cat.z, 14); pl.show = 0; }, plantCount: () => plants.length, balls,
+    kick, water(id) { const p = plants.find(p => p.x + ',' + p.z === id); if (p && !water) { pl.path = null; pl.faceTo = pl.h = Math.atan2(p.x - pl.body.x, p.z - pl.body.z); water = { p, t: 0 }; } }, touch: petCritter, project(id) { const c = critters.find(c => c.id === id); v1.set(c.x, .3, c.z).project(cam); return v1.z < 1 && [(v1.x + 1) / 2 * innerWidth, (1 - v1.y) / 2 * innerHeight]; }, tapCritter(id) { const c = critters.find(c => c.id === id); if (near(c) < reach()) cb.critter?.(id); else { pl.chaseN = 0; chase(c); } }, critters: () => critters.map(c => ({ id: c.id, x: c.x, z: c.z, st: c.st, play: !!c.play, chase: pl.chase === c })), plantCount: () => plants.length, balls,
     cheer() { pl.ch.cheer(); pl.show = 2.3; pet.m?.joy(1.8); }, think() { pl.ch.think(); pl.show = 1.8; }, burst: n => burst(pl.body.x, 1.7, pl.body.z, n), fly, thank, setGuide(k, id) { if (!k) return guide = null; if (k === 'bay') { const b = bays.find(b => b.id === id); guide = b && { x: b.x, z: b.cz + 2, az: b.cz + .95 }; } else guide = { x: SPOTS[k].x, z: SPOTS[k].z, az: SPOTS[k].z }; },
     near(id, d) { const i = bays.findIndex(b => b.id === id), n = bays[i + d]; if (n && n.cz === bays[i].cz && Math.abs(n.cx - bays[i].cx) < 2) goBay(n.id); }, hasNear(id, d) { const i = bays.findIndex(b => b.id === id), n = bays[i + d]; return !!n && n.cz === bays[i].cz && Math.abs(n.cx - bays[i].cx) < 2; }, recenter() { c.yaw = Math.round(c.yaw / (Math.PI * 2)) * Math.PI * 2; c.pitch = .5; c.dist = 5.2; },
     scan(line) { const ms = belt.children.filter(m => m.userData.line === line); ms.forEach(m => { m.position.x = COUNTER[1].x + .22 + Math.random() * .3; m.position.z += .1; }); }, goPoint(x, z) { walkTo(Math.max(-11, Math.min(11, x)), Math.max(-7.2, Math.min(10.2, z))); },
     get map() { return { x: pl.body.x, z: pl.body.z, h: pl.h, yaw: c.cy, guide: S.set.guide && guide, fixtures, npcs: npcs.filter(n => n.st !== 'away').map(n => [n.b.x, n.b.z, n.st === 'ask']), stars: [0, 1, 2].filter(i => !S.stars[i]).map(starAt), hw: FW / 2 }; },
     paintCart, setPet() { pl.ready = 1; setPet(); }, petJoy() { if (pet.m) { pet.m.joy(2.2); burst(pet.b.x, .8, pet.b.z, 14); } }, get pet() { return pet.m && { id: pet.m.id, x: pet.b.x, z: pet.b.z }; },
-    lookAt(id) { const d = DECOR[id]?.at[0] || { deco_balloon: [3.1, 0, 6.6], deco_garland: [0, 0, 3.4], cat_bow: [-3.3, 0, 9.4], cat_bed: [-3.3, 0, 9.4] }[id]; if (d) walkTo(Math.max(-10.4, Math.min(10.4, d[0] * .9)), Math.max(-7.2, Math.min(8.2, d[2] + (d[2] > 8 ? -1.4 : 1.9)))); },
+    lookAt(id) { const d = DECOR[id]?.at[0] || { deco_balloon: [3.1, 0, 6.6], deco_garland: [0, 0, 3.4], cat_bow: [-2.65, 0, 3.2], cat_bed: [-2.65, 0, 3.2] }[id]; if (d) walkTo(Math.max(-10.4, Math.min(10.4, d[0] * .9)), Math.max(-7.2, Math.min(8.2, d[2] + (d[2] > 8 ? -1.4 : 1.9)))); },
     /** 兌換商店的小圖 */
     giftThumb(r) {
       const s = new THREE.Scene(), k = new THREE.PerspectiveCamera(26, 1, .05, 60), l = new THREE.DirectionalLight('#fff0dc', 2.05); l.position.set(2, 4, 5); s.add(new THREE.HemisphereLight('#fffaf0', '#f0d2b0', 2.35), l); let o, end = () => { };

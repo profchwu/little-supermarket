@@ -174,10 +174,10 @@ export function makeCharacter(av, { staff = false } = {}) {
   const aL = arm(-1), aR = arm(1), lL = leg(-1), lR = leg(1);
   aL.rotation.z = -.22; aR.rotation.z = .22;
   const blob = new THREE.Mesh(new THREE.CircleGeometry(.3, 20), new THREE.MeshBasicMaterial({ color: '#5a3a1c', transparent: true, opacity: .2, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .012; g.add(blob);
-  let t = Math.random() * 9, sp = 0, wave = 0, joy = 0, hmm = 0, kck = 0;
+  let t = Math.random() * 9, sp = 0, wave = 0, joy = 0, hmm = 0, kck = 0, pat = 0;
   return {
     g, mat, head,
-    wave() { wave = 1.6; }, cheer() { joy = 1.7; hmm = 0; }, think() { hmm = 1.5; joy = 0; }, kick() { kck = .42; },
+    wave() { wave = 1.6; }, cheer() { joy = 1.7; hmm = 0; }, think() { hmm = 1.5; joy = 0; }, kick() { kck = .42; }, pat(s = 1.7) { pat = s; },
     setAlpha(a) { if (Math.abs(mat.opacity - a) < .01) return; mat.opacity = a; const tr = a < .98; if (mat.transparent !== tr) { mat.transparent = tr; mat.needsUpdate = true; } },
     update(dt, speed, push) {
       sp += (speed - sp) * Math.min(1, dt * 12); t += dt * (2 + sp * 4.2);
@@ -187,6 +187,7 @@ export function makeCharacter(av, { staff = false } = {}) {
       aL.rotation.z = push ? .05 : -.22; aR.rotation.z = push ? -.05 : .22;
       if (wave > 0) { wave -= dt; aR.rotation.x = 0; aR.rotation.z = 2.5 + Math.sin(wave * 12) * .35; }
       head.rotation.y = 0; if (joy > 0) { joy -= dt; body.position.y = Math.abs(Math.sin(joy * 7.4)) * .34; aL.rotation.x = aR.rotation.x = 0; aL.rotation.z = -2.6 + Math.sin(joy * 15) * .25; aR.rotation.z = -aL.rotation.z; }
+      const lean = pat > 0 ? Math.min(1, pat * 4, (1.7 - pat) * 5 + .01) : 0; body.rotation.x = Math.max(0, lean) * .42; if (pat > 0) { pat -= dt; aR.rotation.x = -1.35 * Math.max(0, lean) + Math.sin(t * 5.5) * .22; aR.rotation.z = .05; lL.rotation.x -= lean * .42; lR.rotation.x -= lean * .42; }
       if (kck > 0) { kck -= dt; const s = 1 - Math.max(0, kck) / .42; lR.rotation.x = s < .3 ? s * 2.6 : .78 - (s - .3) * 3.4; }
       if (hmm > 0) { hmm -= dt; head.rotation.y = Math.sin(hmm * 9) * .32 * Math.min(1, hmm); }
       head.rotation.z = Math.sin(t * .4) * .03; head.rotation.x = -.02 + k * .04;

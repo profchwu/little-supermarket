@@ -8,9 +8,10 @@ const cone = (r, h, n = 14) => new THREE.ConeGeometry(r, h, n), tor = (r, t, a =
 const LOOK = {
   cat:     { c: '#8d99a6', b: W }, dog: { c: '#d99a55', b: W }, pig: { c: '#f6a9b8', b: '#ffd0d8' }, cow: { c: W, b: '#f6c3b4' },
   rabbit:  { c: '#fff3ea', b: '#ffd9d6' }, chick: { c: '#ffd63f', b: '#ffe891' }, sheep: { c: '#fffaf0', b: '#4a3a36' }, penguin: { c: '#3b4a63', b: W },
+  shopcat: { c: '#f2a24a', b: W, kind: 'cat' }, shopdog: { c: '#fbe3bd', b: W, kind: 'dog', ear: '#c98d4e' }, // 店貓橘子、店狗麻糬
 };
-export function makePet(id, mat) {
-  const { c, b } = LOOK[id] || LOOK.cat, g = new THREE.Group(), body = new THREE.Group(), two = id === 'chick' || id === 'penguin'; g.add(body);
+export function makePet(look, mat) {
+  const { c, b, kind, ear } = LOOK[look] || LOOK.cat, id = kind || look, g = new THREE.Group(), body = new THREE.Group(), two = id === 'chick' || id === 'penguin'; g.add(body);
   const add = (parts, x, y, z, par = body) => { const m = new THREE.Mesh(merge(parts), mat); m.position.set(x, y, z); m.castShadow = true; par.add(m); return m; };
   const eye = (x, y, z) => [part(sph(.024, 9, 7), K, { p: [x, y, z], s: [.85, 1.25, .6] }), part(sph(.007, 5, 4), W, { p: [x + .007, y + .01, z + .014] })];
   // 身體
@@ -18,8 +19,8 @@ export function makePet(id, mat) {
   else { B.push(part(sph(.165, 18, 13), c, { p: [0, .235, -.04], s: [.98, .92, 1.32] })); if (id !== 'cow' && id !== 'sheep') B.push(part(sph(.115, 28, 20), b, { p: [0, .195, .082], s: [.9, .9, .8] })); }
   if (id === 'cow') for (const [x, y, z, r] of [[.13, .28, .03, .075], [-.135, .25, -.12, .085], [.09, .34, -.17, .065], [-.05, .37, .02, .06]]) B.push(part(sph(r, 10, 8), '#4a3a36', { p: [x, y, z], s: [.75, .8, 1] }));
   if (id === 'sheep') for (let i = 0; i < 26; i++) { const y = 1 - (i + .5) / 26 * 2, q = Math.sqrt(1 - y * y), a = i * 2.4; B.push(part(sph(.07, 8, 6), W, { p: [Math.sin(a) * q * .15, .24 + y * .13, Math.cos(a) * q * .2 - .04] })); }
-  if (id === 'dog') B.push(part(sph(.09, 10, 8), '#8a5426', { p: [.06, .33, -.1], s: [1, .5, 1.3] }), part(tor(.105, .016), R, { p: [0, .315, .1], r: [1.15, 0, 0] }), part(sph(.025, 8, 6), Y, { p: [0, .25, .19] }));
-  if (id === 'cat') for (let i = 0; i < 3; i++) B.push(part(tor([.156, .15, .124][i], .009, 2.3, 16), '#5f6b78', { p: [0, .235, -.03 - i * .075], r: [0, 0, .42], s: [1, .95, 1] }));
+  if (id === 'dog') B.push(part(sph(.09, 10, 8), ear || '#8a5426', { p: [.06, .33, -.1], s: [1, .5, 1.3] }), part(tor(.105, .016), R, { p: [0, .315, .1], r: [1.15, 0, 0] }), part(sph(.025, 8, 6), Y, { p: [0, .25, .19] }));
+  if (id === 'cat') for (let i = 0; i < 3; i++) B.push(part(tor([.156, .15, .124][i], .009, 2.3, 16), look === 'shopcat' ? '#d07c28' : '#5f6b78', { p: [0, .235, -.03 - i * .075], r: [0, 0, .42], s: [1, .95, 1] }));
   if (two) for (const s of [-1, 1]) B.push(part(sph(.07, 9, 7), id === 'penguin' ? '#2f3c52' : '#f7bf1f', { p: [s * .165, .2, -.01], s: [.35, 1.25, .8], r: [0, 0, s * .3] }));
   add(B, 0, 0, 0);
   // 頭
@@ -28,7 +29,7 @@ export function makePet(id, mat) {
   for (const s of [-1, 1]) {
     H.push(...eye(s * .062, .02, .137));
     if (id === 'cat') H.push(part(cone(.058, .11, 4), c, { p: [s * .088, .15, 0], r: [0, .78, -s * .22] }), part(cone(.032, .07, 4), '#f2a3a0', { p: [s * .086, .142, .024], r: [0, .78, -s * .22] }));
-    if (id === 'dog') H.push(part(sph(.07, 10, 8), '#8a5426', { p: [s * .15, -.01, 0], s: [.5, 1.35, .85], r: [0, 0, s * .2] }));
+    if (id === 'dog') H.push(part(sph(.07, 10, 8), ear || '#8a5426', { p: [s * .15, -.01, 0], s: [.5, 1.35, .85], r: [0, 0, s * .2] }));
     if (id === 'pig') H.push(part(cone(.055, .09, 4), '#ee8fa2', { p: [s * .09, .14, .03], r: [.5, .78, -s * .35] }), part(sph(.011, 6, 5), '#b85a6e', { p: [s * .022, -.03, .187] }));
     if (id === 'cow') H.push(part(sph(.055, 9, 7), s > 0 ? '#4a3a36' : W, { p: [s * .17, .05, -.01], s: [1.2, .6, .5], r: [0, 0, s * .15] }), part(cone(.022, .075, 8), '#f1dcae', { p: [s * .07, .165, 0], r: [0, 0, -s * .3] }), part(sph(.01, 6, 5), '#a8695a', { p: [s * .03, -.04, .172] }));
     if (id === 'rabbit') H.push(part(sph(.05, 10, 9), c, { p: [s * .06, .24, -.01], s: [.75, 2.5, .5], r: [0, 0, -s * .14] }), part(sph(.032, 8, 7), '#f6b3b1', { p: [s * .062, .24, .018], s: [.7, 2.6, .4], r: [0, 0, -s * .14] }));
@@ -42,16 +43,27 @@ export function makePet(id, mat) {
   const head = add(H, 0, hy, hz);
   const lc = { cow: '#4a3a36', sheep: '#4a3a36', chick: '#f08a24', penguin: '#f08a24', pig: '#e68a9e' }[id], legs = two ? [-1, 1].map(s => add([part(sph(.045, 8, 6), lc, { p: [0, -.02, .03], s: [.95, .45, 1.4] })], s * .07, .04, .02)) : [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, f]) => add([part(new THREE.CapsuleGeometry(.036, .07, 4, 8), c === W && !lc ? W : c, { p: [0, -.055, 0] }), part(sph(.04, 8, 6), lc || b, { p: [0, -.105, .008], s: [1, .75, 1.15] })], s * .085, .15, f * .1 - .04));
   const TL = { cat: () => [part(new THREE.CapsuleGeometry(.025, .2, 4, 7), c, { p: [0, .11, 0] })], dog: () => [part(new THREE.CapsuleGeometry(.028, .11, 4, 7), c, { p: [0, .07, 0] })], pig: () => [part(tor(.032, .012, 5, 12), '#ee8fa2', { r: [0, 1.2, 0] })], cow: () => [part(cyl(.011, .011, .18, 6), c, { p: [0, -.05, 0] }), part(sph(.028, 7, 6), '#4a3a36', { p: [0, -.15, 0], s: [1, 1.4, 1] })], rabbit: () => [part(sph(.05, 9, 7), W, {})], sheep: () => [part(sph(.05, 9, 7), W, {})] }[id], tail = TL && add(TL(), 0, .29, -.245);
-  let t = Math.random() * 9, joy = 0, sp = 0;
+  let t = Math.random() * 9, joy = 0, sp = 0, sit = 0;
   return {
-    g, id, joy(s = 1.8) { joy = s; }, update(dt, v) {
+    g, id: look, body, head, joy(s = 1.8) { joy = s; }, update(dt, v, sitting) {
       sp += (v - sp) * Math.min(1, dt * 9); const k = Math.min(1, sp / 1.4), hop = id === 'rabbit' || two; t += dt * (2 + sp * 3.4); const w = Math.sin(t * 2.4); legs.forEach((l, i) => l.rotation.x = (i % 3 ? -1 : 1) * w * .65 * k * (hop && !two ? .5 : 1));
       body.position.y = hop ? Math.abs(w) * (two ? .035 : .1) * k : Math.abs(w) * .018 * k; body.rotation.z = two ? w * .13 * k : 0; if (joy > 0) { joy -= dt; body.position.y = Math.abs(Math.sin(joy * 8)) * .2; }
+      sit += ((sitting && joy <= 0 ? 1 : 0) - sit) * Math.min(1, dt * 6); if (!two) { body.rotation.x = -.42 * sit; body.position.y -= .03 * sit; legs.forEach((l, i) => { l.rotation.x = l.rotation.x * (1 - sit) + (i < 2 ? .42 : -.75) * sit; }); head.rotation.x = .34 * sit; }
       head.rotation.z = joy > 0 ? Math.sin(joy * 9) * .2 : Math.sin(t * .5) * .06; if (tail) { tail.rotation.z = Math.sin(t * (joy > 0 || id === 'dog' ? 5 : 1.4)) * (id === 'dog' ? .55 : .25); tail.rotation.x = id === 'cat' ? -.45 : id === 'dog' ? -.35 : 0; }
     }, dispose() { g.traverse(o => o.geometry?.dispose()); },
   };
 }
 
+/** 小蜥蜴：躲在角落，摸了會變色。用自己的材質才能單獨變色 */
+export function makeLizard() {
+  const mat = new THREE.MeshLambertMaterial({ vertexColors: true }), g = new THREE.Group(), C = '#dff5d2', add = (p, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(merge(p), mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  const B = [part(sph(.1, 18, 12), C, { p: [0, .085, -.02], s: [.95, .68, 1.75] })]; for (const [x, z] of [[.04, .06], [-.045, .01], [.035, -.07], [-.03, -.13], [0, .12]]) B.push(part(sph(.022, 8, 6), Y, { p: [x, .148 - Math.abs(z + .02) * .12, z], s: [1.1, .4, 1.1] })); add(B);
+  const legs = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([s, f]) => add([part(new THREE.CapsuleGeometry(.018, .08, 4, 7), C, { p: [s * .045, 0, 0], r: [0, 0, s * 1.15] }), ...[-1, 0, 1].map(k => part(sph(.014, 6, 5), C, { p: [s * .1, -.035, k * .022 + .012] }))], s * .075, .055, f * .1 - .02));
+  const H = [part(sph(.085, 18, 13), C, { s: [1.12, .78, 1.2] }), part(tor(.05, .005, 2.5, 14), '#4a6a3a', { p: [0, -.018, .068], r: [1.2, 0, Math.PI + .32] })]; for (const s of [-1, 1]) H.push(part(sph(.036, 12, 9), C, { p: [s * .06, .045, .035] }), part(sph(.029, 10, 8), W, { p: [s * .073, .05, .05] }), part(sph(.017, 8, 6), K, { p: [s * .083, .052, .068] }), part(sph(.006, 5, 4), W, { p: [s * .083 + .004, .06, .083] })); const head = add(H, 0, .125, .2);
+  const tongue = add([part(cyl(.008, .008, .13, 6), '#f0708a', { p: [0, 0, .065], r: [Math.PI / 2, 0, 0] }), part(sph(.015, 7, 5), '#f0708a', { p: [0, 0, .135] })], 0, .11, .28), tail = new THREE.Group(); tail.position.set(0, .075, -.17); g.add(tail); let q = tail; const segs = [0, 1, 2, 3].map(i => { const n = new THREE.Group(); n.position.z = i ? -.075 : 0; n.add(new THREE.Mesh(part(sph(.05 - i * .011, 10, 7), C, { p: [0, 0, -.035], s: [.9, .75, 1.5] }), mat)); q.add(n); q = n; return n; });
+  const COL = ['#6fc25a', '#f0708a', '#4aa8e0', '#ffb02e', '#9a6fd6'].map(c => new THREE.Color(c)); let t = 0, joy = 0, k = 0; mat.color.copy(COL[0]);
+  return { g, mat, joy(s = 3) { joy = s; k = (k + 1) % 5; }, update(dt, near) { t += dt; if (joy > 0) joy -= dt; mat.color.lerp(joy > 0 ? COL[Math.floor(joy * 1.6) % 5] : COL[0], Math.min(1, dt * 5)); segs.forEach((n, i) => n.rotation.y = Math.sin(t * (joy > 0 ? 7 : 1.6) - i * .7) * (joy > 0 ? .5 : .3)); head.rotation.x = joy > 0 ? Math.sin(t * 9) * .22 : near ? -.2 : Math.sin(t * .8) * .05; head.rotation.y = Math.sin(t * .6) * (near ? .1 : .35); const f = joy > 0 ? Math.max(0, Math.sin(t * 8)) : Math.max(0, Math.sin(t * 1.3) * 6 - 5); tongue.scale.z = Math.max(.01, f); tongue.visible = f > .05; g.position.y = joy > 0 ? Math.abs(Math.sin(t * 8)) * .05 : 0; } };
+}
 // ---------- 裝飾品：at 是擺放位置，hit 是碰撞半寬 ----------
 const plane = (w, h, tex, o = {}) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: tex, transparent: true, ...o }));
 const mesh = (a, mat) => { const m = new THREE.Mesh(merge(a), mat); m.castShadow = m.receiveShadow = true; return m; };

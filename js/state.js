@@ -13,7 +13,7 @@ const blank = () => ({
   list: { items: [], free: null, budget: 0, done: false }, sale: {}, coupons: [], stamps: 0, spent: 0, claimed: [], cartc: '',
   tasks: [], cooked: {}, served: 0, layout: Object.keys(ZONES), floor: 'cream', wall: 'mint', deco: { plants: true, balls: true },
   log: Object.fromEntries(Object.keys(SKILLS).map(k => [k, { q: 0, tries: 0, right: 0, wrong: 0, hints: 0, calc: 0, first: 0, recent: [] }])),
-  wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0, stars: [0, 0, 0], helped: 0, energy: 0, grow: {}, wet: {}, goals: 0,
+  wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0, stars: [0, 0, 0], helped: 0, energy: 0, grow: {}, wet: {}, goals: 0, friend: {},
   set: { sound: true, shadow: true, voice: false, quality: 'auto', guide: true },
 });
 export let S = blank();

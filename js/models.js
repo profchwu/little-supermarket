@@ -5,7 +5,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { PRODUCTS } from './data.js';
 export const FONT = '"Chiron GoRound TC","Huninn","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif';
 const COLS = 8, ROWS = 5, CELL = 256;
-const col = new THREE.Color();
+const col = new THREE.Color(), v3 = new THREE.Vector3();
 
 /** 建立一個帶頂點顏色的零件；cell 指定標籤圖集的格子 */
 export function part(geo, color, { p = [0, 0, 0], r = [0, 0, 0], s = [1, 1, 1], cell } = {}) {
@@ -88,6 +88,7 @@ export function cartGeo(c = '#f0503c') {
   return merge(a);
 }
 
+const HOODS = ['santa', 'apple', 'orange', 'banana', 'watermelon', 'navel', 'pineapple', 'sugarapple', 'grape', 'persimmon', 'guava', 'dragonfruit', 'kiwi'];
 // ---------- 角色 ----------
 export function makeCharacter(av, { staff = false } = {}) {
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .82 }), g = new THREE.Group(), body = new THREE.Group(); g.add(body);
@@ -101,6 +102,41 @@ export function makeCharacter(av, { staff = false } = {}) {
   const bangs = (n = 5, y = .235, s = 1) => Array.from({ length: n }, (_, i) => { const a = (i - (n - 1) / 2) * .36; return part(sph(.09, 9, 7), H, { p: [Math.sin(a) * .315, y - Math.abs(a) * .05, Math.cos(a) * .3], s: [1.05, .72 * s, .5], r: [.35, a, a * .3] }); });
   const back = (y, sy) => part(sph(.33, 18, 12), H, { p: [0, y, -.085], s: [1.06, sy, .85] });
   hd.push(cap());
+  const hood = HOODS.includes(hat); // 頭套式帽子：只露出臉和瀏海
+  if (hood) { hd.push(...bangs(5)); if (hair === 'long' || hair === 'pony' || hair === 'bob') hd.push(...[-1, 1].map(s => part(sph(.075), H, { p: [s * .21, -.42, .1], s: [.8, 1.9, .6], r: [0, 0, s * .15] }))); }
+  const shell = (c, s, rim, y = .04) => [part(new THREE.SphereGeometry(.5, 44, 30, 0, Math.PI * 2, .76, Math.PI - .76), c, { p: [0, y, -.03], r: [Math.PI / 2, 0, 0], s: [s[0], s[2], s[1]] }), part(new THREE.TorusGeometry(.35, .052, 12, 36), rim, { p: [0, y, .3 * s[2]], s: [s[0], s[1], 1.25] }), part(new THREE.TorusGeometry(.335, .07, 10, 36), '#' + new THREE.Color(rim).multiplyScalar(.8).getHexString(), { p: [0, y, .2], s: [1.02, 1, 1.5] })];
+  const leaf = (x, y, z, a, k = 1) => part(sph(.11, 12, 8), '#6cbb3c', { p: [x, y, z], s: [1.35 * k, .28, .7 * k], r: [.15, a, .35] });
+  if (hat === 'apple') { // 蘋果：肩膀寬、頂端凹下去
+    const sh = shell('#e0232e', [1.13, 1.02, .98], '#b9141f'), a = sh[0].attributes.position, n = sh[0].attributes.normal;
+    for (let i = 0; i < a.count; i++) { const x = a.getX(i), y = a.getY(i), z = a.getZ(i) + .04, d = Math.hypot(x, z); if (y > .2) { a.setY(i, y - .15 * Math.exp(-((d / .15) ** 2)) + .06 * Math.exp(-(((d - .3) / .13) ** 2)) * Math.min(1, (y - .2) / .15)); if (d < .2 && d > .01) { const k = .75 * Math.sin(d / .2 * Math.PI); v3.set(n.getX(i) - x / d * k, n.getY(i), n.getZ(i) - z / d * k).normalize(); n.setXYZ(i, v3.x, v3.y, v3.z); } } if (y < -.3) a.setXYZ(i, x * (1 - (-.3 - y) * .45), y, a.getZ(i)); }
+    hd.push(...sh, part(cyl(.03, .045, .27, 9), '#6b3d22', { p: [.012, .55, -.04], r: [0, 0, -.18] }), leaf(.17, .63, -.02, -.3, 1.15));
+  }
+  // 水果帽共用：表面平均分布的點、朝外的角度、沿帽框撒籽、逐點上色
+  const pts = (n, s, k = .5) => Array.from({ length: n }, (_, i) => { const y = 1 - (i + .5) / n * 2, q = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.sin(a) * q, y, Math.cos(a) * q]; }).filter(p => p[2] < .56 && p[1] > -.9).map(n => ({ n, p: [n[0] * k * s[0], .04 + n[1] * k * s[1], n[2] * k * s[2] - .03] }));
+  const out = n => new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), v3.set(...n).normalize())).toArray().slice(0, 3);
+  const seeds = (n, c, s, r = .35, z = .372) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2 + .15; return part(sph(.017, 7, 5), c, { p: [Math.sin(a) * r * s[0], .04 + Math.cos(a) * r * s[1], z * s[2]], s: [.75, 1.5, .5], r: [0, 0, -a] }); });
+  const paint = (g, f) => { const a = g.attributes.position, c = g.attributes.color; for (let i = 0; i < a.count; i++) { const h = f(a.getX(i), a.getY(i), a.getZ(i)); if (h) { col.set(h); c.setXYZ(i, col.r, col.g, col.b); } } return g; };
+  const stem = (c, h = .14, y = .56, w = .03) => part(cyl(w * .85, w * 1.25, h, 9), c, { p: [0, y + h / 2 - .02, -.04], r: [0, 0, -.14] });
+  if (hat === 'watermelon') { const s = [1.12, 1, 1], sh = shell('#4fae4c', s, '#f0525b'); sh[0] = paint(part(new THREE.SphereGeometry(.5, 110, 64, 0, Math.PI * 2, .76, Math.PI - .76), '#58b651', { p: [0, .04, -.03], r: [Math.PI / 2, 0, 0], s: [s[0], s[2], s[1]] }), (x, y, z) => Math.sin(Math.atan2(x, z + .03) * 9 + Math.sin(y * 24) * .55) > .3 ? '#1f7038' : null); hd.push(...sh, part(new THREE.TorusGeometry(.392, .022, 8, 40), '#f4fbe4', { p: [0, .04, .272], s: [s[0], s[1], 1] }), ...seeds(12, '#2b1c18', s), part(new THREE.TorusGeometry(.07, .02, 7, 14, 4.4), '#4c8a3a', { p: [.05, .6, -.04], r: [0, .3, -.6] })); }
+  if (hat === 'navel') { const s = [1.03, 1.03, 1]; hd.push(...shell('#ffa51f', s, '#fff1cf'), part(new THREE.TorusGeometry(.47, .035, 9, 40), '#ff9a12', { p: [0, .04, .25] }), part(cyl(.47, .47, .05, 40), '#fff1cf', { p: [0, .04, .235], r: [Math.PI / 2, 0, 0] }), ...Array.from({ length: 12 }, (_, i) => { const a = i / 12 * Math.PI * 2; return part(sph(.07, 10, 7), '#ffb136', { p: [Math.sin(a) * .398, .04 + Math.cos(a) * .398, .29], s: [1.18, .95, .75], r: [0, 0, -a] }); }), part(cyl(.05, .06, .035, 6), '#5b8a35', { p: [0, .555, -.04] }), ...pts(34, s).filter(o => o.n[1] < .85).map(o => part(sph(.011, 5, 4), '#ee8a08', { p: o.p }))); }
+  if (hat === 'pineapple') { const s = [1.02, 1.14, .98]; hd.push(...shell('#f3b52f', s, '#ffe9a3'), ...pts(120, s, .495).map(o => part(new THREE.ConeGeometry(.08, .075, 4), '#dc8c18', { p: o.p, r: out(o.n) })), ...pts(120, s, .527).map(o => part(sph(.02, 5, 4), '#8a5a14', { p: o.p }))); for (const [n, y, l, t] of [[9, .57, .3, .95], [7, .62, .38, .58], [5, .68, .42, .24]]) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + y * 9, d = [Math.sin(a) * Math.sin(t), Math.cos(t), Math.cos(a) * Math.sin(t)]; hd.push(part(new THREE.ConeGeometry(.055, l, 5), i % 2 ? '#3f9a45' : '#5fb552', { p: [d[0] * l * .5, y + d[1] * l * .5, d[2] * l * .5 - .04], r: out(d) })); } }
+  if (hat === 'sugarapple') { const s = [1.08, .98, 1]; hd.push(...shell('#7fa04e', s, '#fbf7e6'), ...pts(105, s, .475).map((o, i) => part(sph(.094, 9, 7), i % 3 ? '#a9c86f' : '#b9d482', { p: o.p, s: [1, .72, 1], r: out(o.n) })), ...seeds(8, '#2b1c18', s), stem('#7a5a34', .16, .53)); }
+  if (hat === 'grape') { const s = [1.1, 1, 1], C3 = ['#7b3fa6', '#8f52ba', '#6a3192']; hd.push(...shell('#5c2a82', s, '#d9bdec'), ...pts(64, s, .47).map((o, i) => part(sph(.125, 13, 10), C3[i % 3], { p: o.p })), stem('#7a5a34', .2, .58), ...[[.2, .66, -.02, -.3, 1.5], [.1, .68, -.17, .8, 1.2], [.13, .67, .1, -1, 1.2]].map(l => leaf(...l)), part(new THREE.TorusGeometry(.06, .013, 6, 14, 5), '#5b9a35', { p: [-.12, .68, -.02], r: [.3, .5, 0] })); }
+  if (hat === 'persimmon') { const s = [1.16, .9, 1.02]; hd.push(...shell('#f36f1c', s, '#ffb877'), ...[0, 1, 2, 3].map(i => { const a = i * Math.PI / 2 + .78; return part(sph(.15, 12, 8), i % 2 ? '#8a9a45' : '#76883a', { p: [Math.sin(a) * .13, .49, Math.cos(a) * .13 - .04], s: [.95, .2, 1.25], r: [.22, a, 0] }); }), stem('#6b4a2a', .1, .5, .04)); }
+  if (hat === 'guava') { const s = [1.05, 1.02, .98], sh = shell('#b4d766', s, '#fdf7e0'), a = sh[0].attributes.position; for (let i = 0; i < a.count; i++) { const y = a.getY(i); if (y > .15) { const k = 1 - (y - .15) * .5; a.setXYZ(i, a.getX(i) * k, y + (y - .15) * .3, a.getZ(i) * (a.getZ(i) > .1 ? 1 : k)); } } hd.push(...sh, ...pts(46, s, .5).filter(o => o.n[1] < .3).map(o => part(sph(.03, 7, 5), '#a3c955', { p: o.p, s: [1, .45, 1], r: out(o.n) })), ...seeds(10, '#d9b36a', s), stem('#7a5a34', .15, .65), leaf(.17, .72, -.02, -.2, 1.35), leaf(-.15, .7, -.05, Math.PI + .3, 1.1)); }
+  if (hat === 'dragonfruit') { const s = [1.02, 1.1, .98]; hd.push(...shell('#e2307c', s, '#fffafc'), ...pts(38, s, .48).filter(o => o.n[1] > -.75).flatMap(o => { const d = [o.n[0], o.n[1] + 1.15, o.n[2]], l = Math.hypot(...d), u = d.map(v => v / l), r = out(d); return [part(new THREE.ConeGeometry(.085, .22, 6), '#ee4c92', { p: o.p.map((v, i) => v + u[i] * .08), r }), part(new THREE.ConeGeometry(.036, .1, 6), '#8ccf4a', { p: o.p.map((v, i) => v + u[i] * .158), r })]; }), ...[0, 1, 2, 3, 4, 5].map(i => { const a = i * 1.047; return part(new THREE.ConeGeometry(.055, .3, 6), i % 2 ? '#8ccf4a' : '#ee4c92', { p: [Math.sin(a) * .08, .68, Math.cos(a) * .08 - .04], r: [Math.cos(a) * .35, 0, -Math.sin(a) * .35] }); }), ...seeds(18, '#2b1c18', s, .34), ...seeds(14, '#2b1c18', s, .375, .362)); }
+  if (hat === 'kiwi') { const s = [1.03, 1.1, 1]; hd.push(...shell('#92703f', s, '#8fca45'), part(new THREE.TorusGeometry(.405, .03, 8, 40), '#7a5a30', { p: [0, .04, .262], s: [s[0], s[1], 1] }), part(new THREE.TorusGeometry(.318, .024, 8, 40), '#f0f6cc', { p: [0, .04, .325], s: [s[0], s[1], 1] }), ...seeds(20, '#2b1c18', s, .352), ...pts(150, s, .5).map(o => part(new THREE.ConeGeometry(.011, .05, 4), '#ab8a55', { p: o.p, r: out([o.n[0], o.n[1] - .5, o.n[2]]) })), part(cyl(.05, .065, .04, 8), '#5e4322', { p: [0, .595, -.04] })); }
+  if (hat === 'orange') { hd.push(...shell('#fb8317', [1.14, .93, 1], '#ffd9a0'), part(cyl(.03, .04, .09, 8), '#5b8a35', { p: [0, .52, -.04] }), leaf(.14, .54, -.03, .2), leaf(-.13, .53, -.05, Math.PI + .4, .85)); for (let i = 0; i < 5; i++) hd.push(part(sph(.05, 8, 5), '#5b9a35', { p: [Math.sin(i * 1.257) * .07, .49, Math.cos(i * 1.257) * .07 - .04], s: [.8, .35, 1.4], r: [0, i * 1.257, 0] })); for (let i = 0; i < 26; i++) { const a = i * 2.4, y = .92 - i / 26 * 1.5, q = Math.sqrt(Math.max(0, 1 - y * y)), z = Math.cos(a) * q; if (z > .5) continue; hd.push(part(sph(.011, 5, 4), '#e9780c', { p: [Math.sin(a) * q * .57, .04 + y * .465, z * .5 - .03] })); } }
+  if (hat === 'banana') { hd.push(...shell('#ffd735', [1, 1.08, .96], '#fff3bf')); for (let i = 0; i < 22; i++) { const t = i / 21; hd.push(part(sph(.33 - t * .235, 16, 10), '#ffd735', { p: [.02 + t * t * .2, .34 + t * .5, -.06 - t * .03] })); } hd.push(part(cyl(.045, .07, .13, 9), '#7a5a1e', { p: [.265, .92, -.09], r: [0, 0, -.5] })); for (const a of [-2.3, -1.15, 1.15, 2.3, Math.PI]) hd.push(part(sph(.17, 12, 8), '#ffd735', { p: [Math.sin(a) * .4, -.37, Math.cos(a) * .34 - .03], s: [.8, 1.05, .3], r: [-.75 * Math.cos(a), a * .0, .75 * Math.sin(a)] })); }
+  if (hat === 'santa') {
+    const R = '#d8232f', F = '#fffaf2', fluff = (x, y, z, r = .075) => part(sph(r, 9, 7), F, { p: [x, y, z] });
+    hd.push(part(new THREE.SphereGeometry(.44, 26, 14, 0, Math.PI * 2, 0, Math.PI * .56), R, { p: [0, .08, -.07], r: [-.68, 0, 0] }), part(sph(.36, 22, 14), R, { p: [0, -.04, -.09], s: [1.2, 1.04, 1.02] }));
+    for (let i = 0; i < 7; i++) { const t = i / 6; hd.push(part(sph(.25 - t * .17, 14, 9), R, { p: [.08 + t * .44, .42 + Math.sin(t * 2.6) * .13 - t * .16, -.1 - t * .05] })); } hd.push(fluff(.56, .3, -.16, .1), ...[-1, 1].map(s => part(sph(.15, 12, 9), R, { p: [s * .345, .04, .09], s: [.55, 1.5, 1] })));
+    for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, top = Math.cos(a) > -.35; if (top) hd.push(fluff(Math.sin(a) * .4, .03 + Math.cos(a) * .365, .2 + Math.max(0, Math.cos(a)) * .055, .088)); }
+    for (let k = 0; k < 3; k++) for (let i = 0; i <= 10 - k * 2; i++) { const n = 10 - k * 2, a = (i / n - .5) * (2.5 - k * .45); hd.push(fluff(Math.sin(a) * (.37 - k * .05), -.21 - k * .085 - Math.cos(a) * .055, Math.cos(a) * .29 + .03 - k * .015, .08)); }
+    for (const s of [-1, 1]) hd.push(part(sph(.075, 12, 8), F, { p: [s * .085, -.175, .345], s: [1.45, .6, .65], r: [0, s * .25, -s * .2] }));
+  }
+  if (!hood) {
   if (hair === 'short') hd.push(...bangs(5), back(.03, .8));
   if (hair === 'bob') hd.push(...bangs(6, .225, 1.15), back(-.07, .95), ...[-1, 1].map(s => part(sph(.13), H, { p: [s * .315, -.1, .03], s: [.62, 1.65, 1.1] })));
   if (hair === 'pony') hd.push(...bangs(5), back(.03, .85), part(sph(.06), '#ffc93c', { p: [0, .13, -.4] }), part(sph(.14), H, { p: [0, -.04, -.5], s: [.85, 1.75, .8], r: [.35, 0, 0] }));
@@ -108,10 +144,11 @@ export function makeCharacter(av, { staff = false } = {}) {
   if (hair === 'curly') for (let i = 0; i < 34; i++) { const t = i / 34, a = i * 2.4, y = 1 - t * 1.35, q = Math.sqrt(Math.max(0, 1 - y * y)), z = Math.cos(a) * q; if (z > .55 && y < .55) continue; hd.push(part(sph(.105, 8, 6), H, { p: [Math.sin(a) * q * .36, y * .35 + .03, z * .34 - .02] })); }
   if (hair === 'spiky') { hd.push(back(.04, .85)); for (let i = 0; i < 15; i++) { const a = i * 2.4, q = Math.sqrt(i / 15) * .3; hd.push(part(new THREE.ConeGeometry(.085, .22, 7), H, { p: [Math.sin(a) * q, .36 - q * .55, Math.cos(a) * q * .9], r: [Math.cos(a) * q * 3.2, 0, -Math.sin(a) * q * 3.2] })); } }
   if (hair === 'long') hd.push(...bangs(6, .225, 1.1), part(box(.62, .72, .2, .1), H, { p: [0, -.2, -.24] }), ...[-1, 1].map(s => part(sph(.1), H, { p: [s * .325, -.2, .02], s: [.55, 2.9, 1] })));
+  }
   const hatc = staff ? '#0d6b5c' : C;
   if (hat === 'cap' || (staff && !hat)) hd.push(part(new THREE.SphereGeometry(.41, 22, 10, 0, Math.PI * 2, 0, Math.PI * .45), hatc, { p: [0, .06, -.02], r: [-.2, 0, 0] }), part(cyl(.25, .25, .03, 20), hatc, { p: [0, .2, .3], s: [1.05, 1, .95], r: [.12, 0, 0] }), part(sph(.03), '#ffc93c', { p: [0, .47, -.1] }));
   if (hat === 'beret') hd.push(part(sph(.36, 20, 12), '#d8433a', { p: [.06, .3, -.05], s: [1.12, .38, 1.08], r: [0, 0, -.2] }), part(cyl(.012, .012, .07, 6), '#d8433a', { p: [.11, .46, -.05] }));
-  if (hat === 'glasses') hd.push(...[-1, 1].map(s => part(new THREE.TorusGeometry(.082, .012, 7, 20), '#33404a', { p: [s * .125, -.01, .352], r: [0, s * .16, 0] })), part(box(.06, .012, .012, .004), '#33404a', { p: [0, 0, .366] }));
+  if (av.glasses) hd.push(...[-1, 1].map(s => part(new THREE.TorusGeometry(.082, .012, 7, 20), '#33404a', { p: [s * .125, -.01, .352], r: [0, s * .16, 0] })), part(box(.06, .012, .012, .004), '#33404a', { p: [0, 0, .366] }));
   if (hat === 'chef') hd.push(part(cyl(.3, .3, .17, 20), W, { p: [0, .37, -.05] }), ...[0, 1, 2, 3, 4, 5].map(i => part(sph(.16), W, { p: [Math.sin(i * 1.047) * .19, .5, Math.cos(i * 1.047) * .19 - .05] })));
   const head = mesh(hd, 0, 1.13, 0);
   // 身體
@@ -133,10 +170,10 @@ export function makeCharacter(av, { staff = false } = {}) {
   const aL = arm(-1), aR = arm(1), lL = leg(-1), lR = leg(1);
   aL.rotation.z = -.22; aR.rotation.z = .22;
   const blob = new THREE.Mesh(new THREE.CircleGeometry(.3, 20), new THREE.MeshBasicMaterial({ color: '#5a3a1c', transparent: true, opacity: .2, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = .012; g.add(blob);
-  let t = Math.random() * 9, sp = 0, wave = 0;
+  let t = Math.random() * 9, sp = 0, wave = 0, joy = 0, hmm = 0, kck = 0;
   return {
     g, mat, head,
-    wave() { wave = 1.6; },
+    wave() { wave = 1.6; }, cheer() { joy = 1.7; hmm = 0; }, think() { hmm = 1.5; joy = 0; }, kick() { kck = .42; },
     setAlpha(a) { if (Math.abs(mat.opacity - a) < .01) return; mat.opacity = a; const tr = a < .98; if (mat.transparent !== tr) { mat.transparent = tr; mat.needsUpdate = true; } },
     update(dt, speed, push) {
       sp += (speed - sp) * Math.min(1, dt * 12); t += dt * (2 + sp * 4.2);
@@ -145,6 +182,9 @@ export function makeCharacter(av, { staff = false } = {}) {
       if (push) { aL.rotation.x = aR.rotation.x = -1.18; } else { aL.rotation.x = -w * .8; aR.rotation.x = w * .8; }
       aL.rotation.z = push ? .05 : -.22; aR.rotation.z = push ? -.05 : .22;
       if (wave > 0) { wave -= dt; aR.rotation.x = 0; aR.rotation.z = 2.5 + Math.sin(wave * 12) * .35; }
+      head.rotation.y = 0; if (joy > 0) { joy -= dt; body.position.y = Math.abs(Math.sin(joy * 7.4)) * .34; aL.rotation.x = aR.rotation.x = 0; aL.rotation.z = -2.6 + Math.sin(joy * 15) * .25; aR.rotation.z = -aL.rotation.z; }
+      if (kck > 0) { kck -= dt; const s = 1 - Math.max(0, kck) / .42; lR.rotation.x = s < .3 ? s * 2.6 : .78 - (s - .3) * 3.4; }
+      if (hmm > 0) { hmm -= dt; head.rotation.y = Math.sin(hmm * 9) * .32 * Math.min(1, hmm); }
       head.rotation.z = Math.sin(t * .4) * .03; head.rotation.x = -.02 + k * .04;
     },
     dispose() { g.traverse(o => o.geometry?.dispose()); mat.dispose(); blob.material.dispose(); },

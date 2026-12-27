@@ -7,19 +7,19 @@ export const int = (a, b, r = Math.random) => a + Math.floor(r() * (b - a + 1));
 
 const blank = () => ({
   v: 1, started: false, level: 2, role: 'customer', day: 0, clock: 540, weather: 'sun',
-  avatar: { gender: 'girl', hair: 'bob', hairc: '#5a3421', skin: '#f3bd92', outfit: 'overall', cloth: '#ffb52e', hat: '' },
+  avatar: { gender: 'girl', hair: 'bob', hairc: '#5a3421', skin: '#f3bd92', outfit: 'overall', cloth: '#ffb52e', hat: '', glasses: false },
   wallet: 0, bank: 0, goal: 0, cart: {}, pantry: {}, stock: Object.fromEntries(PRODUCTS.map((p, i) => [p.id, 8 + (i * 7) % 13])), price: Object.fromEntries(PRODUCTS.map(p => [p.id, p.ref])),
   cash: 5000, reports: [], shifts: { ming: [1, 1, 0], yun: [0, 1, 1], de: [0, 0, 1], shan: [0, 0, 0] },
   list: { items: [], free: null, budget: 0, done: false }, sale: {}, coupons: [], stamps: 0, claimed: [],
   tasks: [], cooked: {}, served: 0, layout: Object.keys(ZONES), floor: 'cream', wall: 'mint', deco: { plants: true, balls: true },
-  log: Object.fromEntries(Object.keys(SKILLS).map(k => [k, { q: 0, tries: 0, right: 0, wrong: 0, hints: 0, first: 0, recent: [] }])),
-  wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0, stars: [0, 0, 0], helped: 0,
+  log: Object.fromEntries(Object.keys(SKILLS).map(k => [k, { q: 0, tries: 0, right: 0, wrong: 0, hints: 0, calc: 0, first: 0, recent: [] }])),
+  wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0, stars: [0, 0, 0], helped: 0, energy: 0, grow: {}, wet: {}, goals: 0,
   set: { sound: true, shadow: true, voice: false, quality: 'auto', guide: true },
 });
 export let S = blank();
 export let canSave = true;
 export function hasSave() { try { return !!JSON.parse(localStorage.getItem(KEY))?.started; } catch { return false; } }
-export function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1) { const b = blank(); S = { ...b, ...o, set: { ...b.set, ...o.set }, log: { ...b.log, ...o.log }, stock: { ...b.stock, ...o.stock }, price: { ...b.price, ...o.price } }; return true; } } catch { } return false; }
+export function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o?.v === 1) { const b = blank(); S = { ...b, ...o, set: { ...b.set, ...o.set }, log: { ...b.log, ...o.log }, stock: { ...b.stock, ...o.stock }, price: { ...b.price, ...o.price }, avatar: { ...b.avatar, ...o.avatar } }; if (S.avatar.hat === 'glasses') { S.avatar.hat = ''; S.avatar.glasses = true; } return true; } } catch { } return false; }
 const subs = new Set();
 export const onChange = f => subs.add(f);
 let timer;
@@ -38,7 +38,7 @@ export const lines = c => Object.entries(c).map(([id, n]) => ({ id, n, name: P[i
 export const total = ls => ls.reduce((a, l) => a + l.price * l.n, 0);
 
 export function newDay() {
-  S.day++; S.clock = 540; S.cart = {}; S.served = 0; S.stars = [0, 0, 0]; S.helped = 0;
+  S.day++; S.clock = 540; S.cart = {}; S.served = 0; S.stars = [0, 0, 0]; S.helped = 0; S.wet = {}; S.pets = 0; S.goals = 0;
   const r = rng(S.day * 7919 + S.level * 101 + S.stamps), L = S.level;
   S.weather = pick(['sun', 'sun', 'cloud', 'rain'], r);
   // 今日特價

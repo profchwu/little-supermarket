@@ -1,5 +1,5 @@
 // 介面與遊戲流程：角色任務、結帳、收銀、經營、廚房、學習助理、學習成效。
-import { PRODUCTS, P, ZONES, byZone, LEVELS, ROLES, RECIPES, REWARDS, GOALS, TASKS, HAIR, OUTFITS, HAIRC, CLOTHC, SKIN, STAFF, PERIODS } from './data.js';
+import { PRODUCTS, P, ZONES, byZone, LEVELS, ROLES, RECIPES, REWARDS, GOALS, TASKS, HAIR, HATS, OUTFITS, HAIRC, CLOTHC, SKIN, STAFF, PERIODS } from './data.js';
 import * as st from './state.js';
 import { S, save, pick, int, salePrice, saleText, lines, total, cartCount, couponText, couponPay } from './state.js';
 import * as L from './learn.js';
@@ -7,7 +7,7 @@ const $ = id => document.getElementById(id), nt = L.money;
 let W, sheet = null;
 const ICON = {
   cart: '<path d="M3 4h2.5l2.2 11h10l2-8H6.5"/><circle cx="9" cy="19.5" r="1.4"/><circle cx="16.5" cy="19.5" r="1.4"/>', gear: '<path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.400"/><circle cx="8.500" cy="17" r="2.400"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>',
-  scan: '<path d="M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M12 9v6M16 9v6"/>', store: '<path d="M4 10v9h16v-9M3 9l2-4h14l2 4a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 19v-5h4v5"/>', list: '<rect x="5" y="4" width="14" height="17" rx="2.500"/><path d="M9 3h6v3H9zM8.500 11l1.500 1.500 2.500-3M8.500 16.500h7"/>',
+  scan: '<path d="M4 8V5h4M20 8V5h-4M4 16v3h4M20 16v3h-4M8 9v6M12 9v6M16 9v6"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0013 0M12 18v3M8.500 21h7"/>', ball: '<circle cx="12" cy="12" r="9"/><path d="M12 8l3.800 2.800-1.400 4.400H9.600l-1.400-4.400zM12 8V3.200M15.800 10.800l4.600-1.500M14.400 15.200l2.800 3.900M9.600 15.200l-2.800 3.900M8.200 10.800L3.600 9.300"/>', drop: '<path d="M12 3s6.500 7 6.500 11.500a6.500 6.500 0 01-13 0C5.500 10 12 3 12 3z"/><path d="M9 15a3 3 0 003 3"/>', heart: '<path d="M12 20S4 15 4 9.300A4.300 4.300 0 0112 7a4.300 4.300 0 018 2.300C20 15 12 20 12 20z"/>', calc: '<rect x="5" y="3" width="14" height="18" rx="2.500"/><path d="M8.500 7h7v2.500h-7zM8.700 13.500v.01M12 13.500v.01M15.300 13.500v.01M8.700 17v.01M12 17v.01M15.300 17v.01"/>', store: '<path d="M4 10v9h16v-9M3 9l2-4h14l2 4a3 3 0 01-6 0 3 3 0 01-6 0 3 3 0 01-6 0zM10 19v-5h4v5"/>', list: '<rect x="5" y="4" width="14" height="17" rx="2.500"/><path d="M9 3h6v3H9zM8.500 11l1.500 1.500 2.500-3M8.500 16.500h7"/>',
   swap: '<path d="M4 8h15l-3.500-3.500M20 16H5l3.500 3.500"/>', pot: '<path d="M5 10h14v7a3 3 0 01-3 3H8a3 3 0 01-3-3zM3 13h2M19 13h2M9 6.500c0-1.500 1.500-1.500 1.500-3M14 6.500c0-1.500 1.500-1.500 1.500-3"/>', talk: '<path d="M4 5h16v11h-9l-4 4v-4H4z"/><path d="M9 10v1M15 10v1"/>', chart: '<path d="M4 20h16M7 16v-4M12 16V6M17 16v-7"/>',
   star: '<path d="M12 3.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900L3.500 9.700l5.900-.8z"/>', vol: '<path d="M4 10v4h3l5 4V6l-5 4zM15.500 9.500a4 4 0 010 5M18 7a8 8 0 010 10"/>', check: '<path d="M5 13l4.500 4.500L19 7"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600L7 7M17 17l1.400 1.400M5.600 18.400L7 17M17 7l1.400-1.400"/>', cloud: '<path d="M7 18a4 4 0 010-8 5.500 5.500 0 0110.500 1.500A3.300 3.300 0 0117 18z"/>', rain: '<path d="M7 14a4 4 0 010-8 5.500 5.500 0 0110.500 1.500A3.300 3.300 0 0117 14zM8 17l-1 3M12 17l-1 3M16 17l-1 3"/>', box: '<path d="M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8"/>', walk: '<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.500"/>', back: '<path d="M20 6H9l-6 6 6 6h11zM12 9.500l5 5M17 9.500l-5 5"/>', down: '<path d="M6 9l6 6 6-6"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', eye: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><circle cx="12" cy="12" r="3"/>',
 };
@@ -20,29 +20,112 @@ const qty = (id, n) => `${n} ${P[id].unit}`;
 
 // ---------- 聲音 ----------
 let ac; const tone = (f, t = 0, d = .12, v = .07, type = 'sine') => { if (!S.set.sound) return; try { ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume(); const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + t; o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + d); } catch { } };
-const sfx = { pop: () => tone(620), scan: () => tone(1250, 0, .09, .05, 'square'), ok: () => [523, 659, 784].forEach((f, i) => tone(f, i * .09, .22)), try: () => { tone(392, 0, .16); tone(349, .12, .2); }, stamp: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .3)), coin: () => { tone(1568, 0, .08, .05); tone(2093, .06, .16, .05); } };
+const slide = (a, b, d, v, type = 'sine', t = 0) => { if (!S.set.sound) return; tone(1, 0, .001, .0001); if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(), n = ac.currentTime + t; o.type = type; o.frequency.setValueAtTime(a, n); o.frequency.exponentialRampToValueAtTime(b, n + d); g.gain.setValueAtTime(.0001, n); g.gain.exponentialRampToValueAtTime(v, n + .02); g.gain.exponentialRampToValueAtTime(.0001, n + d); o.connect(g).connect(ac.destination); o.start(n); o.stop(n + d); };
+const shake = (t, d, v = .05) => { if (!S.set.sound || !ac) return; const n = ac.sampleRate * d | 0, b = ac.createBuffer(1, n, ac.sampleRate), c = b.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'highpass'; f.frequency.value = 4500; g.gain.value = v; s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start(ac.currentTime + t); };
+const sfx = {
+  right: () => { [523, 659, 784, 1047].forEach((f, i) => { tone(f, i * .085, .34, .12, 'triangle'); tone(f * 2, i * .085, .2, .04); }); [1568, 2093, 2637, 3136].forEach((f, i) => tone(f, .4 + i * .06, .22, .035)); shake(.34, .4, .06); },
+  oops: () => { slide(420, 210, .24, .13, 'triangle'); slide(330, 165, .34, .12, 'triangle', .2); },
+  kick: () => { slide(190, 60, .16, .2, 'triangle', .12); shake(.12, .08, .05); }, goal: () => { [659, 784, 988, 1319].forEach((f, i) => tone(f, i * .09, .3, .1, 'triangle')); shake(0, 1.1, .09); }, water: () => { for (let i = 0; i < 14; i++) slide(900 + Math.random() * 700, 500 + Math.random() * 300, .08, .03, 'sine', .3 + i * .1); }, meow: () => { slide(520, 880, .16, .07, 'triangle'); slide(880, 430, .34, .07, 'triangle', .15); for (let i = 0; i < 12; i++) tone(58, .7 + i * .07, .06, .05, 'triangle'); },
+  star: () => { slide(700, 1800, .3, .07); tone(2093, .32, .22, .06); },
+  chest: () => { for (let i = 0; i < 6; i++) tone(180 + i * 12, i * .11, .09, .08, 'triangle'); [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => { tone(f, .8 + i * .11, .42, .11, 'triangle'); tone(f / 2, .8 + i * .11, .3, .05); }); shake(.8, .9, .08); [2093, 2637, 3136, 4186].forEach((f, i) => tone(f, 1.6 + i * .07, .3, .03)); },
+  pop: () => tone(620), scan: () => tone(1250, 0, .09, .05, 'square'), ok: () => [523, 659, 784].forEach((f, i) => tone(f, i * .09, .22)), try: () => { tone(392, 0, .16); tone(349, .12, .2); }, stamp: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * .1, .3)), coin: () => { tone(1568, 0, .08, .05); tone(2093, .06, .16, .05); } };
 const canSpeak = 'speechSynthesis' in window;
 function speak(t) { if (!canSpeak) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW'; u.rate = .9; const v = speechSynthesis.getVoices().find(v => /zh[-_]TW/i.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); } catch { } }
+const MIC = () => `<button class="mic" data-k="say" aria-label="唸出題目">${I('mic')}<span>唸題目</span></button>`;
+function sayQ(t, btn) {
+  if (!canSpeak) return toast('這個瀏覽器不能唸題目，請改用 Chrome 或 Safari');
+  if (speechSynthesis.speaking && btn?.classList.contains('on')) { speechSynthesis.cancel(); btn.classList.remove('on'); return; }
+  speak(t.replace(/×/g, '乘以').replace(/÷/g, '除以').replace(/[−-]/g, '減').replace(/＝|=/g, '等於').replace(/[「」]/g, ' ')); btn?.classList.add('on'); const t0 = Date.now(), iv = setInterval(() => { if ((!speechSynthesis.speaking && Date.now() - t0 > 700) || !btn?.isConnected) { btn?.classList.remove('on'); clearInterval(iv); if (btn?.isConnected && Date.now() - t0 < 900) toast('沒有聽到聲音？請檢查音量，或確認裝置有中文語音'); } }, 250);
+}
 let tt; export function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => e.classList.remove('on'), ms); }
 
 // ---------- 面板 ----------
+/** 依面板位置，把主角移到看得見的地方：面板在右就往左移，在下就往上移 */
+let dragged = false;
+function reframe() { if (!sheet || !W) return; const r = $('sheet').getBoundingClientRect(), wide = r.width > innerWidth * .85; W.shift(wide ? 0 : Math.min(innerWidth - r.left, innerWidth * .74), wide ? Math.min(innerHeight - r.top, innerHeight * .86) : 0); }
 function open(titleText, cls = '') {
-  close(true); const el = $('sheet'), b = $('sheet-b'); sheet = { onClose: [] }; el.className = cls; el.hidden = false; $('sheet-t').textContent = titleText; b.innerHTML = ''; b.onclick = b.onsubmit = null; b.scrollTop = 0; W.shift(innerWidth > 760 ? Math.min(el.offsetWidth, innerWidth * .5) : 0); document.body.classList.add('has-sheet'); $('sheet-t').focus({ preventScroll: true }); const me = sheet;
+  close(true); const el = $('sheet'), b = $('sheet-b'); sheet = { onClose: [] }; el.className = cls; el.hidden = false; $('sheet-t').textContent = titleText; b.innerHTML = ''; b.onclick = b.onsubmit = null; b.scrollTop = 0; dragged = false; el.style.translate = ''; reframe(); document.body.classList.add('has-sheet'); $('sheet-t').focus({ preventScroll: true }); const me = sheet;
   return { b, get alive() { return sheet === me; }, title: t => $('sheet-t').textContent = t, set(html, on) { b.innerHTML = html; b.scrollTop = 0; b.onclick = on ? e => { const t = e.target.closest('[data-k]'); if (t && !t.disabled) on(t.dataset.k, t.dataset.v, t); } : null; }, closed: f => me.onClose.push(f) };
 }
-export function close(silent) { if (!sheet) return; const s = sheet; sheet = null; $('sheet').hidden = true; document.body.classList.remove('has-sheet'); if (canSpeak) speechSynthesis.cancel(); W.shift(0); if (!silent) W.mode(document.body.dataset.screen === 'play' ? 'play' : 'title'); s.onClose.forEach(f => f()); W.reselect(); hud(); }
+export function close(silent) { if (!sheet) return; const s = sheet; sheet = null; $('sheet').hidden = true; document.body.classList.remove('has-sheet'); if (canSpeak) speechSynthesis.cancel(); W.shift(0); if (!silent) W.mode(document.body.dataset.screen === 'play' ? 'play' : 'title'); s.onClose.forEach(f => f()); document.body.classList.remove('testing'); calcToggle(false); W.reselect(); hud(); }
 /** 顯示一組按鈕，等玩家選擇 */
 const choose = (sh, html) => new Promise(r => { sh.closed(() => r(null)); sh.set(html, (k, v) => r(v ?? k)); });
 
+// ---------- 答題特效：徽章、紙花、能量星、寶箱 ----------
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches, bits = [], COL = ['#e2442f', '#ffc93c', '#2f93cc', '#46a35a', '#f08cae', '#fffaf0']; let raf = 0;
+function spray(x, y, n, { star = .3, speed = 1, up = .4 } = {}) {
+  if (calm) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = (140 + Math.random() * 430) * speed; bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 420 * up, r: Math.random() * 6, w: (Math.random() - .5) * 14, s: 6 + Math.random() * 9, l: 1.1 + Math.random() * .8, c: pick(COL), k: Math.random() < star }); }
+  if (!raf) { let last = performance.now(); const c = $('fxc'), step = now => {
+    const dt = Math.min(.04, (now - last) / 1000), d = Math.min(1.5, devicePixelRatio || 1), x = c.getContext('2d'); last = now; if (c.width !== Math.round(innerWidth * d) || c.height !== Math.round(innerHeight * d)) { c.width = Math.round(innerWidth * d); c.height = Math.round(innerHeight * d); }
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height);
+    for (let i = bits.length; i--;) { const b = bits[i]; b.l -= dt; if (b.l <= 0) { bits.splice(i, 1); continue; } b.vy += 760 * dt; b.vx *= 1 - 1.3 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.r += b.w * dt; x.setTransform(d * Math.cos(b.r), d * Math.sin(b.r), -d * Math.sin(b.r), d * Math.cos(b.r), b.x * d, b.y * d); x.globalAlpha = Math.min(1, b.l * 2.4); x.fillStyle = b.k ? '#ffc93c' : b.c; if (b.k) { x.beginPath(); for (let j = 0; j < 10; j++) { const r = j % 2 ? b.s * .45 : b.s; x.lineTo(Math.sin(j * .628) * r, -Math.cos(j * .628) * r); } x.fill(); } else x.fillRect(-b.s / 2, -b.s * .3, b.s, b.s * .6 * Math.abs(Math.cos(b.r * 1.7)) + 1.5); }
+    raf = bits.length ? requestAnimationFrame(step) : (x.setTransform(1, 0, 0, 1, 0, 0), x.clearRect(0, 0, c.width, c.height), 0); }; raf = requestAnimationFrame(step); }
+}
+const fxAdd = (html, cls, ms) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; $('fx').append(d); setTimeout(() => d.remove(), ms); return d; };
+const center = () => { const r = sheet ? $('sheet').getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight }; return [r.left + r.width / 2, r.top + Math.min(r.height * .42, innerHeight * .42)]; };
+const RAYS = '<svg class="rays" viewBox="-100 -100 200 200" aria-hidden="true">' + Array.from({ length: 12 }, (_, i) => `<path d="M0 0L-13 -98L13 -98Z" transform="rotate(${i * 30})"/>`).join('') + '</svg>';
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l3 6.300 6.900.9-5 4.800 1.200 6.900L12 17.600 5.900 20.900l1.200-6.900-5-4.800L9 8.300z"/></svg>';
+const energyRow = () => `<div class="energy" aria-label="能量星 ${S.energy} 顆，集滿 5 顆打開寶箱">${[0, 1, 2, 3, 4].map(i => `<i class="${i < S.energy ? 'on' : ''}">${STAR}</i>`).join('')}<span>${CHEST}</span></div>`;
+const CHEST = '<svg class="chest" viewBox="0 0 120 110" aria-hidden="true"><g class="lid"><path d="M12 52V40a24 24 0 0124-24h48a24 24 0 0124 24v12z" fill="#c9702e"/><path d="M12 52v-9h96v9z" fill="#ffc93c"/><path d="M30 17h11v35H30zM79 17h11v35H79z" fill="#ffc93c"/></g><path d="M12 52h96v44a8 8 0 01-8 8H20a8 8 0 01-8-8z" fill="#a9551f"/><path d="M30 52h11v52H30zM79 52h11v52H79z" fill="#ffc93c"/><rect x="50" y="46" width="20" height="24" rx="5" fill="#ffe28a" stroke="#b57a10" stroke-width="3"/><circle cx="60" cy="56" r="3.500" fill="#7a4c08"/><path d="M58.500 57h3v7h-3z" fill="#7a4c08"/></svg>';
+/** 答對：徽章、紙花、角色跳起來，並讓一顆能量星飛進集滿 5 顆就開的寶箱列 */
+function cheer(from) {
+  const [x, y] = center(); sfx.right(); W.cheer(); W.burst(40); navigator.vibrate?.([18, 40, 26]); fxAdd(`${RAYS}<div class="badge"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><path d="M27 52l16 16 31-34"/></svg><b>答對了！</b></div>`, 'pop good', 1250).style.cssText = `left:${x}px;top:${y}px`; spray(x, y, 90);
+  const i = S.energy, full = i >= 4; S.energy = full ? 0 : i + 1; save();
+  const slot = sheet && $('sheet-b').querySelectorAll('.energy i')[i], a = (from || $('sheet')).getBoundingClientRect();
+  setTimeout(() => { if (!slot?.isConnected) return; const r = slot.getBoundingClientRect(), f = fxAdd(STAR, 'flystar', 620), sx = a.left + a.width / 2 - 20, sy = a.top + a.height / 2 - 20; if (f.animate && !calm) f.animate([{ transform: `translate(${sx}px,${sy}px) scale(.6)` }, { transform: `translate(${(sx + r.left) / 2 + 50}px,${Math.min(sy, r.top) - 30}px) scale(1.7) rotate(200deg)`, offset: .5 }, { transform: `translate(${r.left + r.width / 2 - 20}px,${r.top + r.height / 2 - 20}px) scale(.7) rotate(360deg)` }], { duration: 600, easing: 'ease-in-out', fill: 'forwards' }); setTimeout(() => { slot.classList.add('on', 'hit'); sfx.star(); spray(r.left + r.width / 2, r.top + r.height / 2, 14, { star: 1, speed: .4, up: .2 }); }, 590); }, 500);
+  if (full) setTimeout(chest, 1500);
+}
+function chest() {
+  sfx.chest(); S.stamps++; if (S.stamps % 5 === 0 && S.coupons.length < 4) S.coupons.push(st.newCoupon()); save(); W.cheer();
+  const d = fxAdd(`${RAYS}<div class="box">${CHEST}<div class="prize">${I('star')}</div></div><b>寶箱打開了！</b><p>你認真解出 5 題，得到 1 個印章</p>`, 'chestfx', 3600); d.onclick = () => d.remove(); setTimeout(() => { if (d.isConnected) spray(innerWidth / 2, innerHeight * .42, 150, { speed: 1.35, up: .8 }); }, 820); setTimeout(() => { if (d.isConnected) spray(innerWidth / 2, innerHeight * .42, 70, { star: .9 }); }, 1500);
+}
+/** 答錯：明顯但溫和的提醒，不扣分、不出現叉叉 */
+function oops() {
+  const [x, y] = center(); sfx.oops(); W.think(); navigator.vibrate?.(60); fxAdd(`<div class="badge">${FACE}<i>?</i><i>?</i><i>?</i><b>再想一想</b></div>`, 'pop hm', 1150).style.cssText = `left:${x}px;top:${y}px`; const s = $('sheet'); s.classList.remove('nudge'); void s.offsetWidth; s.classList.add('nudge'); setTimeout(() => s.classList.remove('nudge'), 700);
+}
+function stampFx() { if (sheet) return; fxAdd(`<div class="seal">${I('star')}</div>`, 'pop seal-w', 1500).style.cssText = `left:${innerWidth / 2}px;top:${innerHeight * .4}px`; setTimeout(() => { navigator.vibrate?.(40); spray(innerWidth / 2, innerHeight * .4, 80, { star: .6 }); }, 260); }
+// ---------- 計算機：先乘除後加減，前後測時停用 ----------
+let calcUsed = null, ex = '', shown = '', fresh = false;
+function evaluate(s) {
+  const t = s.match(/\d*\.?\d+|\d+\.?|[+−×÷]/g) || [], v = [], o = []; let neg = false;
+  if (t[0] === '−') { neg = true; t.shift(); }
+  const run = () => { const b = v.pop(), a = v.pop(), p = o.pop(); v.push(p === '+' ? a + b : p === '−' ? a - b : p === '×' ? a * b : b === 0 ? NaN : a / b); }, pr = p => p === '×' || p === '÷' ? 2 : 1;
+  for (const k of t) { if (/[+−×÷]/.test(k)) { while (o.length && pr(o.at(-1)) >= pr(k)) run(); o.push(k); } else { v.push(neg ? -parseFloat(k) : parseFloat(k)); neg = false; } }
+  while (o.length) run(); return v[0];
+}
+function calcPress(k) {
+  const op = /[+−×÷]/.test(k);
+  if (k === 'C') { ex = shown = ''; fresh = false; }
+  else if (k === '⌫') { if (fresh) { ex = shown = ''; fresh = false; } else ex = ex.slice(0, -1); }
+  else if (k === '=') { const s = ex.replace(/[+−×÷]+$/, ''); if (!/[+−×÷]/.test(s.slice(1)) || fresh) return; const r = evaluate(s); calcUsed?.(); if (!Number.isFinite(r)) { shown = '不能除以 0'; ex = ''; } else { shown = s + ' ='; ex = String(+r.toFixed(8)).replace('-', '−'); } fresh = true; }
+  else {
+    if (fresh) { if (!op || !ex) ex = ''; shown = ''; fresh = false; }
+    if (op) { if (!ex) { if (k === '−') ex = k; } else if (ex !== '−') ex = ex.replace(/[+−×÷]+$/, '') + k; }
+    else if (k === '.') { const n = ex.match(/[\d.]*$/)[0]; if (!n.includes('.')) ex += n ? '.' : '0.'; }
+    else if (ex.length < 18) ex = ex.replace(/(^|[+−×÷])0$/, '$1') + k;
+  }
+  sfx.pop(); calcDraw();
+}
+function calcDraw() { $('calc-s').textContent = shown || ' '; $('calc-r').textContent = ex || '0'; }
+export function calcToggle(on = $('calc').hidden) {
+  const c = $('calc'); if (on && document.body.classList.contains('testing')) return; if (on === !c.hidden) return; c.hidden = !on; document.body.classList.toggle('calc-open', on); document.querySelectorAll('[data-act=calc]').forEach(b => b.setAttribute('aria-expanded', on)); if (on) { calcDraw(); if (!coarse()) c.focus({ preventScroll: true }); }
+}
+function calcInit() {
+  const c = $('calc'), K = [['7', 1], ['8', 2], ['9', 3], ['÷', 4], ['4', 7], ['5', 8], ['6', 9], ['×', 5], ['1', 13], ['2', 14], ['3', 15], ['−', 10], ['0', 16], ['.', 17], ['⌫', 12], ['+', 11], ['C', 6], ['=', 18]], name = { '÷': '除以', '×': '乘以', '−': '減', '+': '加', '⌫': '刪除一個字', C: '全部清除', '=': '等於', '.': '小數點' };
+  $('calc-k').innerHTML = K.map(([k, o]) => `<button data-c="${k}" style="--o:${o}" class="${/\d|\./.test(k) ? '' : k === '=' ? 'eq' : k === 'C' || k === '⌫' ? 'cl' : 'op'}" aria-label="${name[k] || k}">${k === '⌫' ? I('back') : k}</button>`).join('');
+  $('calc-x').innerHTML = I('x'); $('calcb').innerHTML = I('calc'); $('sheet-c').innerHTML = `${I('calc')}<span>計算機</span>`;
+  c.addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) calcPress(b.dataset.c); });
+  c.addEventListener('keydown', e => { const k = { '*': '×', x: '×', '/': '÷', '-': '−', Enter: '=', Backspace: '⌫', Delete: 'C', c: 'C' }[e.key] || e.key; if (e.key === 'Escape') { e.stopPropagation(); return calcToggle(false); } if (e.key === 'Enter' && e.target.closest('#calc-x')) return; if (/^[\d.+−×÷=C⌫]$/.test(k)) { e.preventDefault(); e.stopPropagation(); calcPress(k); } });
+}
 // ---------- 題目介面：作答、診斷、分段提示 ----------
 const coarse = () => matchMedia('(pointer:coarse)').matches;
 function ask(sh, q, { test, head = '' } = {}) {
   return new Promise(res => {
-    let tries = 0, hints = 0, wrong = 0, ended = false; const b = sh.b;
-    const end = (solved, closed) => { if (ended) return; ended = true; if (!test) L.record(q, { tries, wrong, hints, solved }); res({ solved, closed, tries, hints }); };
-    sh.closed(() => end(done, true)); let done = false;
+    let calc = false, tries = 0, hints = 0, wrong = 0, ended = false; const b = sh.b;
+    const end = (solved, closed) => { if (ended) return; ended = true; if (!test) L.record(q, { tries, wrong, hints, solved, calc }); calcUsed = null; document.body.classList.remove('testing'); res({ solved, closed, tries, hints }); };
+    sh.closed(() => end(done, true)); let done = false; calcUsed = () => { if (!done) calc = true; }; document.body.classList.toggle('testing', !!test); if (test) calcToggle(false);
     const tb = q.table ? `<table class="tbl"><tr><th>商品</th><th>單價</th><th>數量</th></tr>${q.table.map(l => `<tr><td>${l.name}</td><td>${l.price} 元</td><td>${l.n} ${l.unit}</td></tr>`).join('')}</table>` : '';
-    sh.set(`${head}${tb}<p class="qt">${canSpeak ? `<button class="round" data-k="say" aria-label="唸題目">${I('vol')}</button>` : ''}${q.text}</p>
+    sh.set(`${test ? '' : energyRow()}${head}${tb}<p class="qt">${MIC()}${q.text}</p>
       ${q.kind === 'choice' ? `<div class="opts" style="grid-template-columns:1fr">${q.choices.map((c, i) => `<button class="opt" data-k="pick" data-v="${i}">${c}</button>`).join('')}</div>`
         : `<div class="ans"><input id="ans" type="text" inputmode="${coarse() ? 'none' : 'numeric'}" autocomplete="off" maxlength="7" aria-label="你的答案"><span>${q.unit}</span></div>
       <div class="pad">${[7, 8, 9].map(n => `<button data-k="n" data-v="${n}">${n}</button>`).join('')}<button data-k="del" aria-label="刪除">${I('back')}</button>${[4, 5, 6].map(n => `<button data-k="n" data-v="${n}">${n}</button>`).join('')}<button data-k="n" data-v="-" aria-label="負號">−</button>${[1, 2, 3].map(n => `<button data-k="n" data-v="${n}">${n}</button>`).join('')}<button class="go" data-k="go">確定</button><button data-k="n" data-v="0" style="grid-column:span 3">0</button></div>`}
@@ -52,7 +135,7 @@ function ask(sh, q, { test, head = '' } = {}) {
     if (S.set.voice) speak(q.text);
     const show = (t, c) => { fb.innerHTML = talk(t, c); fb.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); if (S.set.voice) speak([].concat(t).join('。')); };
     function act(k, v, el) {
-      if (k === 'say') return speak(q.text); if (k === 'next') return end(true); if (k === 'later') { toast('放進錯題本了，準備好再挑戰。'); return end(false); }
+      if (k === 'say') return sayQ((q.table ? q.table.map(l => `${l.name}，每${l.unit}${l.price}元，${l.n}${l.unit}。`).join('') : '') + q.text + (q.kind === 'choice' ? q.choices.join('，或是，') : ''), el); if (k === 'next') return end(true); if (k === 'later') { toast('放進錯題本了，準備好再挑戰。'); return end(false); }
       if (done) return;
       if (k === 'n') { if (inp.value.length < 7) inp.value += v; return; } if (k === 'del') { inp.value = inp.value.slice(0, -1); return; }
       if (k === 'ask') return show(q.ask);
@@ -62,9 +145,9 @@ function ask(sh, q, { test, head = '' } = {}) {
       tries++; const ok = val === q.ans;
       if (test) return end(ok);
       if (ok) {
-        done = true; sfx.ok(); W.burst(26); show([tries === 1 ? '答對了！' : `你沒有放棄，自己找到答案了！`, q.ok, `<b>想一想：</b>${q.ext}`]); b.querySelector('#hp').innerHTML = `<button class="btn" data-k="next">繼續</button>`; b.querySelector('.pad')?.remove(); if (inp) inp.readOnly = true; el?.setAttribute?.('aria-pressed', k === 'pick'); const n = b.querySelector('[data-k=next]'); n.scrollIntoView({ block: 'nearest' }); n.focus({ preventScroll: true });
+        done = true; cheer(inp || el); show([tries === 1 ? '答對了！' : `你沒有放棄，自己找到答案了！`, q.ok, `<b>想一想：</b>${q.ext}`]); b.querySelector('#hp').innerHTML = `<button class="btn" data-k="next">繼續</button>`; b.querySelector('.pad')?.remove(); if (inp) inp.readOnly = true; el?.setAttribute?.('aria-pressed', k === 'pick'); const n = b.querySelector('[data-k=next]'); n.scrollIntoView({ block: 'nearest' }); n.focus({ preventScroll: true });
       } else {
-        wrong++; sfx.try(); const i = inp || el; i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); if (inp) inp.value = ''; show([pick(['還差一點，再想想看。', '這個想法值得再檢查一次。', '沒關係，錯誤可以告訴我們線索。']), L.diagnose(q, val)], 'try');
+        wrong++; oops(); const i = inp || el; i.classList.remove('shake'); void i.offsetWidth; i.classList.add('shake'); if (inp) inp.value = ''; show([pick(['還差一點，再想想看。', '這個想法值得再檢查一次。', '沒關係，錯誤可以告訴我們線索。']), L.diagnose(q, val)], 'try');
         const hp = b.querySelector('#hp'); if (wrong === 2 && !hp.querySelector('[data-k=ex]')) hp.insertAdjacentHTML('beforeend', '<button class="btn sm lite" data-k="ex">看類似的例子</button>'); if (wrong === 3) hp.insertAdjacentHTML('beforeend', '<button class="btn sm lite" data-k="later">先放進錯題本</button>');
       }
     }
@@ -75,18 +158,18 @@ const CASH = [1000, 500, 100, 50, 10, 5, 1];
 const bill = (v, k) => `<button class="${v >= 100 ? 'bill' : 'coinb'} b${v}" data-k="${k}" data-v="${v}" aria-label="${v} 元">${v}</button>`;
 function tray(sh, { text, target, exact, max, showSum, head = '' }) {
   return new Promise(res => {
-    let t = [], tries = 0, wrong = 0, hints = 0, done = false, ended = false; const sum = () => t.reduce((a, b) => a + b, 0);
-    const q = { skill: 'change', level: S.level }, end = (ok, closed) => { if (ended) return; ended = true; if (exact) L.record(q, { tries, wrong, hints, solved: ok }); res({ ok, closed, sum: sum() }); };
-    sh.closed(() => end(done, true));
-    sh.set(`${head}<p class="qt">${text}</p><div class="tray" id="tr"></div><p id="sm" class="lab" style="text-align:center"></p><div class="wal">${CASH.filter(v => !max || v <= 1000).map(v => bill(v, 'add')).join('')}</div><div id="fb" aria-live="polite"></div><div class="row"><button class="btn grow" data-k="go">${exact ? '交給客人' : '付錢'}</button><button class="btn sm lite" data-k="clr">清空</button>${exact ? '<button class="btn sm yel" data-k="hint">給我提示</button>' : ''}<span id="lt"></span></div>`, (k, v) => {
-      const fb = sh.b.querySelector('#fb'); if (done) return;
+    let calc = false, t = [], tries = 0, wrong = 0, hints = 0, done = false, ended = false; const sum = () => t.reduce((a, b) => a + b, 0);
+    const q = { skill: 'change', level: S.level }, end = (ok, closed) => { if (ended) return; ended = true; if (exact) L.record(q, { tries, wrong, hints, solved: ok, calc }); calcUsed = null; res({ ok, closed, sum: sum() }); };
+    sh.closed(() => end(done, true)); calcUsed = () => { if (!done) calc = true; };
+    sh.set(`${exact ? energyRow() : ''}${head}<p class="qt">${MIC()}${text}</p><div class="tray" id="tr"></div><p id="sm" class="lab" style="text-align:center"></p><div class="wal">${CASH.filter(v => !max || v <= 1000).map(v => bill(v, 'add')).join('')}</div><div id="fb" aria-live="polite"></div><div class="row"><button class="btn grow" data-k="go">${exact ? '交給客人' : '付錢'}</button><button class="btn sm lite" data-k="clr">清空</button>${exact ? '<button class="btn sm yel" data-k="hint">給我提示</button>' : ''}<span id="lt"></span></div>`, (k, v) => {
+      const fb = sh.b.querySelector('#fb'); if (k === 'say') return sayQ(text, sh.b.querySelector('.mic')); if (done) return;
       if (k === 'add') { if (t.length < 30) t.push(+v); sfx.coin(); draw(); } if (k === 'rm') { t.splice(t.indexOf(+v), 1); draw(); } if (k === 'clr') { t = []; draw(); }
       if (k === 'later') { toast('店員來幫忙了，這題放進錯題本。'); return end(false); }
       if (k === 'hint') { const h = ['先想：客人付的錢，比商品總價多了多少？', '從總價往上數到客人付的錢。先湊到整十，再湊到整百。', '找錢時，從最大的面額開始拿，一張一張數。']; fb.innerHTML = talk(h[Math.min(hints, 2)]); hints++; }
       if (k === 'go') {
         const s = sum(); if (!t.length) { fb.innerHTML = talk('先點下面的鈔票或硬幣，放到托盤上。'); return; }
         if (!exact) { if (s < target) { sfx.try(); fb.innerHTML = talk('這些錢還不夠付，再加一些看看。', 'try'); return; } if (s > max) { sfx.try(); fb.innerHTML = talk(`你的錢包只有 ${max} 元，換個面額試試。`, 'try'); return; } done = true; sfx.coin(); return end(true); }
-        tries++; if (s === target) { done = true; sfx.ok(); return end(true); } wrong++; sfx.try(); fb.innerHTML = talk(s > target ? '好像找太多了，店裡會少錢喔。從總價開始往上數一次。' : '好像找得不夠，客人會少拿到錢。再數一次托盤。', 'try'); if (wrong === 3) sh.b.querySelector('#lt').innerHTML = '<button class="btn sm lite" data-k="later">請店員幫忙</button>';
+        tries++; if (s === target) { done = true; cheer(sh.b.querySelector('#tr')); setTimeout(() => end(true), 1400); return; } wrong++; oops(); fb.innerHTML = talk(s > target ? '好像找太多了，店裡會少錢喔。從總價開始往上數一次。' : '好像找得不夠，客人會少拿到錢。再數一次托盤。', 'try'); if (wrong === 3) sh.b.querySelector('#lt').innerHTML = '<button class="btn sm lite" data-k="later">請店員幫忙</button>';
       }
     });
     const draw = () => { sh.b.querySelector('#tr').innerHTML = t.slice().sort((a, b) => b - a).map(v => bill(v, 'rm')).join('') || '<span class="note">點鈔票和硬幣放進來，再點一次可以拿回去</span>'; sh.b.querySelector('#sm').textContent = showSum ? `托盤裡有 ${sum()} 元` : `托盤裡有 ${t.length} 個，數數看是多少元`; }; draw();
@@ -98,7 +181,7 @@ function progress(id, n = 1) {
   const t = S.tasks.find(t => t.id === id); if (!t || t.done) return save(); t.p += n;
   if (t.p >= (TASKS[id].n || 1)) { t.done = true; S.tasksDone++; stamp(1, `完成任務：${TASKS[id].name}`); if (S.tasks.every(t => t.done)) setTimeout(() => stamp(1, '今天三個任務都完成了'), 2800); } save();
 }
-function stamp(n, why) { S.stamps += n; sfx.stamp(); W.burst(60); toast(`${why}，得到 ${n} 個印章！`, 3200); if (S.stamps % 5 === 0 && S.coupons.length < 4) S.coupons.push(st.newCoupon()); save(); }
+function stamp(n, why) { S.stamps += n; sfx.stamp(); W.burst(60); W.cheer(); stampFx(); toast(`${why}，得到 ${n} 個印章！`, 3200); if (S.stamps % 5 === 0 && S.coupons.length < 4) S.coupons.push(st.newCoupon()); save(); }
 
 // ---------- HUD ----------
 let trackOpen = innerWidth > 760 && innerHeight > 560, gotOf = id => (S.cart[id] || 0) + (S.list.got?.[id] || 0);
@@ -136,7 +219,7 @@ function card(s) {
     const nav = `<div class="nav"><button data-act="prev" data-id="${s.id}" ${W.hasNear(s.id, -1) ? '' : 'disabled'} aria-label="左邊的商品">${I('left')}</button><button data-act="nextp" data-id="${s.id}" ${W.hasNear(s.id, 1) ? '' : 'disabled'} aria-label="右邊的商品">${I('right')}</button></div>`;
     const p = P[s.id], sale = S.sale[p.id], n = S.cart[p.id] || 0, left = S.stock[p.id] - n;
     c.innerHTML = `${nav}${img(p.id)}<div class="grow"><h3>${p.name}</h3><p>${sale ? `<span class="saletag">${saleText(p.id)}</span> ` : ''}${S.role === 'manager' ? `成本 ${p.cost} 元，庫存 ${S.stock[p.id]}` : `庫存 ${left} ${p.unit}`}</p></div><div class="price">${S.price[p.id]} 元</div>${S.role === 'customer' ? (n ? `<div class="step"><button data-act="sub" data-id="${p.id}" aria-label="減少">−</button><b>${n}</b><button data-act="add" data-id="${p.id}" aria-label="增加" ${left < 1 ? 'disabled' : ''}>+</button></div>` : `<button class="btn" data-act="add" data-id="${p.id}" ${left < 1 ? 'disabled' : ''}>${left < 1 ? '賣完了' : '放進購物車'} <span class="kbd">E</span></button>`) : S.role === 'manager' ? `<button class="btn" data-act="restock" data-id="${p.id}">補貨 <span class="kbd">E</span></button>` : ''}`;
-  } else { const o = { checkout: ['收銀台', cartCount() ? '商品都選好了嗎？' : '購物車還是空的', 'checkout', '結帳', 'cart'], register: ['收銀崗位', W.front ? '客人準備好了' : '客人正在挑東西', 'register', '開始收銀', 'scan'], kitchen: ['我的廚房', '用買回來的食材做料理', 'kitchen', '做料理', 'pot'], office: ['店長辦公桌', '進貨、定價、排班、佈置', 'office', '打開', 'store'] }[s.kind]; c.innerHTML = `<span style="color:var(--red);font-size:30px">${I(o[4])}</span><div class="grow"><h3>${o[0]}</h3><p>${o[1]}</p></div><button class="btn red" data-act="${o[2]}">${o[3]} <span class="kbd">E</span></button>`; }
+  } else { const o = { ball: ['皮球', S.goals ? `今天踢進 ${S.goals} 球，右邊有球門` : '往右邊的小球門踢踢看', 'kick', '踢球', 'ball'], plant: ['盆栽', S.wet?.[s.id] ? '今天喝飽水了' : '土有點乾，幫它澆水吧', S.wet?.[s.id] ? '' : 'water', '澆水', 'drop'], cat: ['店貓 橘子', '牠正看著你，尾巴搖來搖去', 'pet', '摸摸牠', 'heart'], checkout: ['收銀台', cartCount() ? '商品都選好了嗎？' : '購物車還是空的', 'checkout', '結帳', 'cart'], register: ['收銀崗位', W.front ? '客人準備好了' : '客人正在挑東西', 'register', '開始收銀', 'scan'], kitchen: ['我的廚房', '用買回來的食材做料理', 'kitchen', '做料理', 'pot'], office: ['店長辦公桌', '進貨、定價、排班、佈置', 'office', '打開', 'store'] }[s.kind]; c.innerHTML = `<span style="color:var(--red);font-size:30px">${I(o[4])}</span><div class="grow"><h3>${o[0]}</h3><p>${o[1]}</p></div>${o[2] ? `<button class="btn red" data-act="${o[2]}" data-id="${s.id ?? ''}">${o[3]} <span class="kbd">E</span></button>` : ''}`; }
 }
 function addCart(id, d) { const n = (S.cart[id] || 0) + d; if (d > 0 && n > S.stock[id]) return toast('架上沒有更多了'); if (n > 0) S.cart[id] = n; else delete S.cart[id]; sfx.pop(); if (d > 0) { W.fly(id); navigator.vibrate?.(12); } else W.refreshCart(); save(); hud(); card(W.sel); }
 
@@ -149,10 +232,12 @@ async function newGame() {
   avatar('下一步', () => { close(true); roles(true); });
 }
 const levels = () => `<div class="opts" style="grid-template-columns:1fr">${Object.entries(LEVELS).map(([k, l]) => `<button class="opt role" data-k="lv" data-v="${k}" aria-pressed="${S.started && S.level == k}"><span><span class="big">${l.name}</span>（${l.sub}）<small>${l.desc}</small></span></button>`).join('')}</div>`;
+const hatPic = {};
 function avatar(btn, done) {
-  const sh = open('打造你的角色', 'half'), a = S.avatar; W.mode('look');
+  const sh = open('打造你的角色', 'half look'), a = S.avatar; W.mode('look');
   const o = (k, m) => `<div class="opts">${Object.entries(m).map(([v, t]) => `<button class="opt" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${t}</button>`).join('')}</div>`, sw = (k, cs, n) => `<div class="sw">${cs.map((c, i) => `<button data-k="${k}" data-v="${c}" style="background:${c}" aria-pressed="${a[k] === c}" aria-label="${n} ${i + 1}"></button>`).join('')}</div>`;
-  const draw = () => { const y = sh.b.scrollTop, hats = { '': '不戴', ...Object.fromEntries(REWARDS.filter(r => r.kind === 'hat' && S.claimed.includes(r.id)).map(r => [r.id, r.name])) }; sh.set(`<div><p class="lab">性別</p>${o('gender', { girl: '女生', boy: '男生', any: '不指定' })}</div><div><p class="lab">髮型</p>${o('hair', HAIR)}</div><div><p class="lab">髮色</p>${sw('hairc', HAIRC, '髮色')}</div><div><p class="lab">服裝</p>${o('outfit', OUTFITS)}</div><div><p class="lab">衣服顏色</p>${sw('cloth', CLOTHC, '衣服顏色')}</div><div><p class="lab">膚色</p>${sw('skin', SKIN, '膚色')}</div>${Object.keys(hats).length > 1 ? `<div><p class="lab">配件</p>${o('hat', hats)}</div>` : ''}<div class="foot"><button class="btn big" data-k="ok">${btn}</button></div>`, (k, v) => { if (k === 'ok') return done(); a[k] = v; if (k === 'gender' && !S.started) Object.assign(a, v === 'boy' ? { hair: 'short', outfit: 'hoodie' } : v === 'girl' ? { hair: 'bob', outfit: 'overall' } : { hair: 'curly', outfit: 'stripe' }); sfx.pop(); W.dress(); save(); draw(); }); sh.b.scrollTop = y; }; draw();
+  const draw = () => { const y = sh.b.scrollTop, hats = { '': '不戴', ...HATS, ...Object.fromEntries(REWARDS.filter(r => r.kind === 'hat' && r.id !== 'glasses' && S.claimed.includes(r.id)).map(r => [r.id, r.name])) }; sh.set(`<div><p class="lab">性別</p>${o('gender', { girl: '女生', boy: '男生', any: '不指定' })}</div><div><p class="lab">帽子</p><div class="opts hats">${Object.entries(hats).map(([v, t]) => `<button class="opt" data-k="hat" data-v="${v}" aria-pressed="${a.hat === v}"><img alt="" data-hat="${v}" ${hatPic[v] ? `src="${hatPic[v]}"` : ''}>${t}</button>`).join('')}</div>${S.claimed.includes('glasses') ? `<div class="opts" style="margin-top:9px"><button class="opt" data-k="gl" aria-pressed="${!!a.glasses}">圓框眼鏡</button></div>` : ''}<p class="note">集印章可以換到更多配件。</p></div><div><p class="lab">髮型</p>${o('hair', HAIR)}</div><div><p class="lab">髮色</p>${sw('hairc', HAIRC, '髮色')}</div><div><p class="lab">服裝</p>${o('outfit', OUTFITS)}</div><div><p class="lab">衣服顏色</p>${sw('cloth', CLOTHC, '衣服顏色')}</div><div><p class="lab">膚色</p>${sw('skin', SKIN, '膚色')}</div><div class="foot"><button class="btn big" data-k="ok">${btn}</button></div>`, (k, v) => { if (k === 'ok') return done(); if (k === 'gl') a.glasses = !a.glasses; else a[k] = v; if (k === 'gender' && !S.started) Object.assign(a, v === 'boy' ? { hair: 'short', outfit: 'hoodie' } : v === 'girl' ? { hair: 'bob', outfit: 'overall' } : { hair: 'curly', outfit: 'stripe' }); sfx.pop(); W.dress(); save(); draw(); }); sh.b.scrollTop = y; }; draw();
+  const next = () => { if (!sh.alive) return; const m = [...sh.b.querySelectorAll('[data-hat]')].find(i => !hatPic[i.dataset.hat]); if (!m) return; const v = m.dataset.hat; hatPic[v] = W.hatThumb(v); sh.b.querySelector(`[data-hat="${v}"]`).src = hatPic[v]; setTimeout(next, 50); }; setTimeout(next, 300);
 }
 async function roles(first) {
   const sh = open('今天想當誰？', 'half'), r = await choose(sh, `<div class="opts" style="grid-template-columns:1fr">${Object.entries(ROLES).map(([k, o]) => `<button class="opt role" data-k="r" data-v="${k}" aria-pressed="${!first && S.role === k}">${I(o.icon)}<span><span class="big">${o.name}</span><small>${o.desc}</small></span></button>`).join('')}</div>${first ? '' : '<button class="btn lite" data-k="av" data-v="avatar">換造型</button>'}`);
@@ -269,7 +354,7 @@ function tasks() {
     sh.set(`<h3>第 ${S.day} 天的任務</h3><ul class="items">${S.tasks.map(t => `<li><span style="color:${t.done ? 'var(--green)' : 'var(--line)'};font-size:24px">${I(t.done ? 'check' : 'star')}</span><div class="g"><b>${TASKS[t.id].name}</b><small>${t.done ? '完成了' : `${Math.min(t.p, TASKS[t.id].n || 1)} / ${TASKS[t.id].n || 1}${TASKS[t.id].role && TASKS[t.id].role !== S.role ? `，要切換成${ROLES[TASKS[t.id].role].name}` : ''}`}</small></div>${t.done ? '' : `<button class="btn sm" data-k="go" data-v="${t.id}">前往</button>`}</li>`).join('')}</ul><button class="btn yel" data-k="end">結束今天，存錢</button>
       <h3>集章卡（一共 ${S.stamps} 個）</h3><div class="stamps">${Array.from({ length: 10 }, (_, i) => `<i class="${page + i < S.stamps ? 'on' : ''}">${page + i < S.stamps ? I('star') : page + i + 1}</i>`).join('')}</div><ul class="items">${REWARDS.map(r => { const c = S.claimed.includes(r.id), ok = S.stamps >= r.n; return `<li><div class="g"><b>${r.name}</b><small>${r.n} 個印章${c ? `，在「${r.kind === 'hat' ? '身分，換造型' : '店務，賣場佈置'}」使用` : ''}</small></div><button class="btn sm ${ok && !c ? 'red' : ''}" data-k="claim" data-v="${r.id}" ${ok && !c ? '' : 'disabled'}>${c ? '已領取' : ok ? '領取' : '還差 ' + (r.n - S.stamps)}</button></li>`; }).join('')}</ul>
       <h3>撲滿</h3><p>已經存了 <b>${nt(S.bank)}</b>，目標是${G.name}（${nt(G.cost)}）。</p><div class="meter"><i style="width:${Math.min(100, S.bank / G.cost * 100)}%"></i></div><div class="opts two">${GOALS.map((g, i) => `<button class="opt" data-k="goal" data-v="${i}" aria-pressed="${i === S.goal}">${g.name}<small>${nt(g.cost)}</small></button>`).join('')}</div>${S.coupons.length ? `<h3>我的優惠券</h3><div class="row">${S.coupons.map(c => `<span class="saletag">${couponText(c)}</span>`).join('')}</div>` : ''}`, async (k, v) => {
-        if (k === 'claim') { S.claimed.push(v); const r = REWARDS.find(r => r.id === v); if (r.kind === 'hat') { S.avatar.hat = v; W.dress(); } if (r.kind === 'floor') { S.floor = v; W.build(); } if (r.kind === 'deco') { S.deco[v] = true; W.build(); } sfx.stamp(); save(); toast(`換到${r.name}了！`); draw(); }
+        if (k === 'claim') { S.claimed.push(v); const r = REWARDS.find(r => r.id === v); if (r.kind === 'hat') { if (v === 'glasses') S.avatar.glasses = true; else S.avatar.hat = v; W.dress(); } if (r.kind === 'floor') { S.floor = v; W.build(); } if (r.kind === 'deco') { S.deco[v] = true; W.build(); } sfx.stamp(); save(); toast(`換到${r.name}了！`); draw(); }
         if (k === 'goal') { S.goal = +v; save(); draw(); } if (k === 'end') endDay();
         if (k === 'go') { if (v === 'quiz') return practice(); if (v === 'cook') { close(); return kitchen(); } if (v === 'help') { if (S.role === 'cashier') { S.role = 'customer'; save(); enter(); } else close(); return toast('找頭上有黃色問號的客人，走過去幫忙', 4000); } const role = TASKS[v].role; if (S.role !== role) { S.role = role; save(); enter(); } else close(); toast({ help: '找頭上有黃色問號的客人，走過去幫忙', list: '看左上角的清單，點商品就會帶你過去', cashier: '客人走到櫃台後，按「開始收銀」', manage: '先補貨，再到辦公桌的「營業」開店' }[v], 4000); if (v === 'manage') office('stock'); }
       });
@@ -301,7 +386,7 @@ async function practice() {
 }
 async function test(which) {
   const nm = which === 'pre' ? '前測' : '後測', lv = which === 'post' ? S.tests.pre.level : S.level, sh = open(nm, 'tall'), qs = L.testForm(which, lv), res = {};
-  for (let i = 0; i < qs.length; i++) { const r = await ask(sh, qs[i], { test: true, head: `<p class="note">${nm}第 ${i + 1} 題，共 ${qs.length} 題。照自己的想法作答就好。</p><div class="meter b"><i style="width:${i / qs.length * 100}%"></i></div>` }); if (r.closed) return toast(`${nm}還沒做完，可以到「成效」重新開始`, 3500); res[qs[i].skill] = r.solved ? 1 : 0; sfx.pop(); }
+  for (let i = 0; i < qs.length; i++) { const r = await ask(sh, qs[i], { test: true, head: `<p class="note">${nm}第 ${i + 1} 題，共 ${qs.length} 題。照自己的想法作答就好，這裡不用計算機。</p><div class="meter b"><i style="width:${i / qs.length * 100}%"></i></div>` }); if (r.closed) return toast(`${nm}還沒做完，可以到「成效」重新開始`, 3500); res[qs[i].skill] = r.solved ? 1 : 0; sfx.pop(); }
   const d = new Date(); S.tests[which] = { level: lv, res, score: Object.values(res).reduce((a, b) => a + b), date: `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}` }; if (which === 'pre') S.tests.post = null; save(); const weak = Object.keys(res).filter(k => !res[k]);
   sh.set(`${talk([`${nm}完成，謝謝你認真想每一題！`, weak.length ? `接下來可以多練習：${weak.slice(0, 3).map(k => L.SKILLS[k].name).join('、')}。` : '八種題型你都掌握了，可以挑戰更難的程度。'])}<div class="row"><button class="btn" data-k="g">回到超市</button><button class="btn lite" data-k="r">看學習成效</button></div>`, k => k === 'r' ? reportSheet() : close());
 }
@@ -311,37 +396,42 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : null, P100 = v => v === null
 function reportSheet(tab = 'me') {
   const sh = open('學習成效', 'wide tall'), g = Object.values(S.log), sum = k => g.reduce((a, b) => a + b[k], 0), { pre, post } = S.tests, a = pre && pct(pre.score, 8), b = post && pct(post.score, 8), gain = pre && post ? (a === 100 ? null : Math.round((b - a) / (100 - a) * 100)) : null;
   const draw = () => sh.set(`<div class="tabs"><button data-k="tab" data-v="me" aria-pressed="${tab === 'me'}">學習紀錄</button><button data-k="tab" data-v="teach" aria-pressed="${tab === 'teach'}">給老師和家長</button></div>${tab === 'me' ? `
-    <div class="kpis"><div><b>${P100(pct(sum('right'), sum('tries')))}</b><span>正確率</span></div><div><b>${P100(pct(sum('first'), sum('q')))}</b><span>首次答對率</span></div><div><b>${P100(pct(S.tasksDone, S.tasksOffered))}</b><span>任務完成率</span></div><div><b>${sum('hints')}</b><span>使用提示次數</span></div></div>
+    <div class="kpis"><div><b>${P100(pct(sum('right'), sum('tries')))}</b><span>正確率</span></div><div><b>${P100(pct(sum('first'), sum('q')))}</b><span>首次答對率</span></div><div><b>${P100(pct(S.tasksDone, S.tasksOffered))}</b><span>任務完成率</span></div><div><b>${sum('hints')}</b><span>使用提示次數</span></div><div><b>${g.reduce((a, b) => a + (b.calc || 0), 0)}</b><span>用計算機的題數</span></div></div>
     <h3>前測與後測</h3>${pre ? `<div class="cmp"><span>前測</span><div class="meter b"><i style="width:${a}%"></i></div><span>${a}%</span>${post ? `<span>後測</span><div class="meter"><i style="width:${b}%"></i></div><span>${b}%</span>` : ''}</div><p class="note">${LEVELS[pre.level].name}題本，前測 ${pre.date}${post ? `，後測 ${post.date}。進步 ${b - a} 個百分點${gain === null ? '' : `，標準化進步量 ${gain}%`}` : '。練習幾天後再做後測，題型相同、數字不同。'}</p>` : '<p>還沒有做前測。一共 8 題，每種題型一題。</p>'}<div class="row"><button class="btn sm" data-k="pre">${pre ? '重做前測' : '開始前測'}</button>${pre ? `<button class="btn sm yel" data-k="post">${post ? '重做後測' : '開始後測'}</button>` : ''}</div>
-    <h3>各題型</h3><div class="scroll"><table class="tbl" style="min-width:560px"><tr><th>題型</th><th>作答</th><th>正確</th><th>錯誤</th><th>提示</th><th>首次答對</th><th>狀態</th></tr>${Object.entries(L.SKILLS).map(([k, s]) => { const x = S.log[k]; return `<tr><td>${s.name}</td><td>${x.tries}</td><td>${x.right}</td><td>${x.wrong}</td><td>${x.hints}</td><td>${P100(pct(x.first, x.q))}</td><td>${L.status(x)}</td></tr>`; }).join('')}</table></div><p class="note">遊戲金錢和印章數量不列入學習表現。</p><button class="btn lite" data-k="copy">複製紀錄（可貼到試算表）</button>` : `<div class="guide">
+    <h3>各題型</h3><div class="scroll"><table class="tbl" style="min-width:620px"><tr><th>題型</th><th>作答</th><th>正確</th><th>錯誤</th><th>提示</th><th>計算機</th><th>首次答對</th><th>狀態</th></tr>${Object.entries(L.SKILLS).map(([k, s]) => { const x = S.log[k]; return `<tr><td>${s.name}</td><td>${x.tries}</td><td>${x.right}</td><td>${x.wrong}</td><td>${x.hints}</td><td>${x.calc || 0}</td><td>${P100(pct(x.first, x.q))}</td><td>${L.status(x)}</td></tr>`; }).join('')}</table></div><p class="note">遊戲金錢和印章數量不列入學習表現。</p><button class="btn lite" data-k="copy">複製紀錄（可貼到試算表）</button>` : `<div class="guide">
     <h3>建議的使用流程</h3><ul><li>第一次使用先做前測，不給提示，也不顯示對錯。</li><li>每週玩 2 到 3 次，每次約 20 分鐘，輪流體驗三種身分。</li><li>二到四週後做後測。前後測題型與難度相同，數字不同。</li></ul>
-    <h3>指標怎麼算</h3><ul><li>正確率：答對次數 ÷ 作答次數。</li><li>首次答對率：第一次作答就答對的題數 ÷ 總題數。</li><li>進步量：後測減前測；標準化進步量再除以前測的進步空間。</li><li>任務完成率：完成的每日任務 ÷ 出現過的每日任務。</li><li>已熟練：最近 5 題中，八成以上不用提示就第一次答對（至少 3 題）。</li></ul>
+    <h3>指標怎麼算</h3><ul><li>正確率：答對次數 ÷ 作答次數。</li><li>首次答對率：第一次作答就答對的題數 ÷ 總題數。</li><li>進步量：後測減前測；標準化進步量再除以前測的進步空間。</li><li>任務完成率：完成的每日任務 ÷ 出現過的每日任務。</li><li>已熟練：最近 5 題中，八成以上不用提示和計算機就第一次答對（至少 3 題）。</li><li>計算機：記錄有按「=」算出結果的題數。前測與後測不能使用計算機。</li></ul>
     <h3>判讀時請留意</h3><ul><li>每種題型在前後測只有一題，適合看整體趨勢，不適合單獨判定某項能力。</li><li>提示次數多，可能代表孩子願意求助，請搭配首次答對率一起看。</li></ul>
     <h3>教學設計</h3><ul><li>情境式學習：每一題都來自購物、收銀或經營的當下需要。</li><li>遊戲式學習：每日任務、角色扮演、集章換造型與佈置。</li><li>做中學：親手拿鈔票找零、排班、定價，再看到結果。</li><li>即時回饋：依錯誤類型給線索，提示分三層，答錯可以一直重試。</li></ul>
     <h3>資料與隱私</h3><ul><li>不需要帳號，不詢問姓名，紀錄只存在這台裝置的瀏覽器。</li><li>清除瀏覽器資料或換裝置，紀錄就會消失，請先複製保存。</li><li>學習助理使用內建教材，網頁裡沒有任何 API 金鑰。若要接上真正的 AI 服務，金鑰應放在學校自己的伺服器，由伺服器轉送。</li></ul></div>`}`, async (k, v) => {
       if (k === 'tab') { tab = v; draw(); } if (k === 'pre' || k === 'post') test(k);
-      if (k === 'copy') { const rows = [['題型', '題數', '作答次數', '正確', '錯誤', '提示', '首次答對', '狀態'], ...Object.entries(L.SKILLS).map(([k, s]) => { const x = S.log[k]; return [s.name, x.q, x.tries, x.right, x.wrong, x.hints, x.first, L.status(x)]; }), [], ['前測', pre ? `${pre.score}/8` : '', pre?.date || ''], ['後測', post ? `${post.score}/8` : '', post?.date || ''], ['任務完成', `${S.tasksDone}/${S.tasksOffered}`], ['程度', LEVELS[S.level].name]]; try { await navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); toast('已複製，可以貼到試算表'); } catch { toast('瀏覽器不允許複製，請改用截圖'); } }
+      if (k === 'copy') { const rows = [['題型', '題數', '作答次數', '正確', '錯誤', '提示', '計算機', '首次答對', '狀態'], ...Object.entries(L.SKILLS).map(([k, s]) => { const x = S.log[k]; return [s.name, x.q, x.tries, x.right, x.wrong, x.hints, x.calc || 0, x.first, L.status(x)]; }), [], ['前測', pre ? `${pre.score}/8` : '', pre?.date || ''], ['後測', post ? `${post.score}/8` : '', post?.date || ''], ['任務完成', `${S.tasksDone}/${S.tasksOffered}`], ['程度', LEVELS[S.level].name]]; try { await navigator.clipboard.writeText(rows.map(r => r.join('\t')).join('\n')); toast('已複製，可以貼到試算表'); } catch { toast('瀏覽器不允許複製，請改用截圖'); } }
     }); draw();
 }
 
 // ---------- 設定、錢包 ----------
 function settings() {
   const sh = open('設定', 'tall'), sw = (k, t) => `<button class="opt" data-k="t" data-v="${k}" aria-pressed="${!!S.set[k]}">${t}<small>${S.set[k] ? '開' : '關'}</small></button>`;
-  const draw = () => sh.set(`<div class="opts">${sw('sound', '音效')}${canSpeak ? sw('voice', '自動唸題') : ''}${sw('shadow', '影子')}${sw('guide', '導引箭頭')}<button class="opt" data-k="ql" aria-pressed="${S.set.quality === 'low'}">省電畫質<small>${S.set.quality === 'low' ? '開' : '關'}</small></button></div><div><p class="lab">題目程度（明天的清單會跟著改變）</p>${levels()}</div><div><p class="lab">操作方式</p><ul class="guide"><li>走路：W A S D、方向鍵或點地板；觸控時按住畫面左下方任一處拖曳</li><li>跑步：按住 Shift，或把搖桿推到底</li><li>視角：拖曳畫面，或按 Q、R；C 回正；滾輪或雙指縮放</li><li>互動：按畫面下方按鈕，或 E、空白鍵</li><li>小地圖：點一下就會走過去</li><li>遊戲手把：左搖桿走路、右搖桿轉視角、A 鍵互動</li><li>放下或推購物車：F</li></ul></div><p class="note">手機和平板：在瀏覽器選單按「加入主畫面」，就能像 App 一樣全螢幕開啟。</p><p class="note">${st.canSave ? '進度會自動存在這台裝置的瀏覽器。' : '這個瀏覽器不允許存檔，關掉網頁後進度會消失。'}物理引擎：${W.phys.kind}</p>${document.fullscreenEnabled ? '<button class="btn" data-k="full">全螢幕</button>' : ''}<button class="btn lite" data-k="home">回到開始畫面</button>`, (k, v) => { if (k === 't') { S.set[v] = !S.set[v]; W.resize(); } if (k === 'full') { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('這個裝置不支援全螢幕，可以改用「加入主畫面」')); return; } if (k === 'ql') { S.set.quality = S.set.quality === 'low' ? 'high' : 'low'; W.resize(); } if (k === 'lv') { S.level = +v; S.coupons = []; toast(`程度改成${LEVELS[v].name}`); } if (k === 'home') { st.flush(); close(true); document.body.dataset.screen = 'title'; W.mode('title'); return title(true); } save(); draw(); }); draw();
+  const draw = () => sh.set(`<div class="opts">${sw('sound', '音效')}${canSpeak ? sw('voice', '自動唸題') : ''}${sw('shadow', '影子')}${sw('guide', '導引箭頭')}<button class="opt" data-k="ql" aria-pressed="${S.set.quality === 'low'}">省電畫質<small>${S.set.quality === 'low' ? '開' : '關'}</small></button></div><div><p class="lab">題目程度（明天的清單會跟著改變）</p>${levels()}</div><div><p class="lab">操作方式</p><ul class="guide"><li>走路：W A S D、方向鍵或點地板；觸控時按住畫面左下方任一處拖曳</li><li>跑步：按住 Shift，或把搖桿推到底</li><li>視角：拖曳畫面，或按 Q、R；C 回正；滾輪或雙指縮放</li><li>互動：按畫面下方按鈕，或 E、空白鍵</li><li>小地圖：點一下就會走過去</li><li>遊戲手把：左搖桿走路、右搖桿轉視角、A 鍵互動</li><li>放下或推購物車：F</li><li>題目面板擋住畫面時：按住面板上方的綠色標題拖開</li><li>店裡還能踢球射門、幫盆栽澆水、摸摸店貓</li></ul></div><p class="note">手機和平板：在瀏覽器選單按「加入主畫面」，就能像 App 一樣全螢幕開啟。</p><p class="note">${st.canSave ? '進度會自動存在這台裝置的瀏覽器。' : '這個瀏覽器不允許存檔，關掉網頁後進度會消失。'}物理引擎：${W.phys.kind}</p>${document.fullscreenEnabled ? '<button class="btn" data-k="full">全螢幕</button>' : ''}<button class="btn lite" data-k="home">回到開始畫面</button>`, (k, v) => { if (k === 't') { S.set[v] = !S.set[v]; W.resize(); } if (k === 'full') { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => toast('這個裝置不支援全螢幕，可以改用「加入主畫面」')); return; } if (k === 'ql') { S.set.quality = S.set.quality === 'low' ? 'high' : 'low'; W.resize(); } if (k === 'lv') { S.level = +v; S.coupons = []; toast(`程度改成${LEVELS[v].name}`); } if (k === 'home') { st.flush(); close(true); document.body.dataset.screen = 'title'; W.mode('title'); return title(true); } save(); draw(); }); draw();
 }
 function wallet() { if (S.role !== 'customer') return office('stock'); const sh = open('我的錢包', 'half'); sh.set(`<div class="kpis"><div><span>錢包</span><b>${nt(S.wallet)}</b></div><div><span>撲滿</span><b>${nt(S.bank)}</b></div><div><span>今日預算</span><b>${nt(S.list.budget)}</b></div></div>${talk('預算是今天最多可以花的錢。錢包裡的錢不一定要全部用完喔。')}<button class="btn" data-k="t">看任務和撲滿</button>`, () => tasks()); }
 
 // ---------- 事件 ----------
 const ACT = {
+  calc: () => calcToggle(),
   resume: () => ui.resume(), new: newGame, close: () => close(), cart: cartSheet, settings, wallet, roles: () => roles(), tasks, kitchen, office: () => office(), tutor: tutorSheet, report: () => reportSheet(), checkout, register: () => { if (Math.hypot(W.pos[0] - 5, W.pos[1] - 7.7) > 1.4) W.role(); register(); },
+  kick: () => { if (W.kick()) { sfx.kick(); W.reselect(); } }, water: id => { if (S.wet?.[id]) return; W.water(id); sfx.water(); }, pet: () => { W.pet(); sfx.meow(); S.pets = (S.pets || 0) + 1; if (S.pets === 1) toast('橘子發出咕嚕咕嚕的聲音，牠喜歡你'); },
+  ball: () => ACT.kick(), plant: () => ACT.water(W.sel?.id), cat: () => ACT.pet(),
   help, npc: () => help(), prev: id => W.near(id, -1), nextp: id => W.near(id, 1), center: () => W.recenter(), next: () => { const [k, id] = nextStep(); if (k === 'bay') W.goBay(id); else if (k === 'register') ACT.register(); else if (k) W.goSpot(k); else tasks(); },
   track: () => { trackOpen = !trackOpen; hud(); }, goto: id => { W.goBay(id); if (innerWidth < 760) { trackOpen = false; hud(); } }, gozone: z => W.goBay(byZone(z)[2].id), add: id => addCart(id, 1), sub: id => addCart(id, -1), restock,
 };
 export const ui = {
   resume() { W.build(); enter(); if (!S.day) st.newDay(); toast(`歡迎回來，今天是第 ${S.day} 天`); },
   hooks: {
-    resized() { const el = $('sheet'); if (sheet) W.shift(innerWidth > 760 ? Math.min(el.offsetWidth, innerWidth * .5) : 0); if (innerWidth < 760 || innerHeight < 560) { if (trackOpen) { trackOpen = false; hud(); } } },
+    resized() { dragged = false; $('sheet').style.translate = ''; reframe(); if (innerWidth < 760 || innerHeight < 560) { if (trackOpen) { trackOpen = false; hud(); } } },
     select: card, blocked: () => !!sheet || document.body.dataset.screen !== 'play',
+    goal() { S.goals = (S.goals || 0) + 1; sfx.goal(); W.cheer(); fxAdd('<div class="badge"><b>進球了！</b></div>', 'pop good', 1250).style.cssText = `left:${innerWidth / 2}px;top:${innerHeight * .3}px`; spray(innerWidth / 2, innerHeight * .34, 70); save(); W.reselect(); },
+    watered(id) { S.wet = { ...S.wet, [id]: 1 }; S.grow = { ...S.grow, [id]: Math.min(4, (S.grow?.[id] || 0) + 1) }; sfx.star(); const n = Object.keys(S.wet).length, all = W.plantCount(); if (n === all) stamp(1, '今天的盆栽都澆好水了'); else toast(`盆栽長大了一點！今天還有 ${all - n} 盆要澆`); save(); W.reselect(); },
     star(i) { S.stars[i] = 1; sfx.coin(); const n = S.stars.reduce((a, b) => a + b); if (n === 3) { if (S.coupons.length < 5) S.coupons.push(st.newCoupon()); toast('找到今天全部的星星，得到一張優惠券！', 3400); sfx.stamp(); } else toast(`找到星星了！今天還有 ${3 - n} 顆`); save(); },
     belt: v => beltTap?.(v),
     stick(x, y, dx, dy) { const s = $('stick'), k = s.firstElementChild; if (x === null) { s.style.cssText = ''; k.style.transform = ''; return; } s.style.cssText = `left:${x - s.offsetWidth / 2}px;top:${y - s.offsetHeight / 2}px;bottom:auto`; k.style.transform = `translate(${dx * 38}px,${dy * 38}px)`; },
@@ -359,9 +449,10 @@ function drawMap() {
   x.save(); x.translate(X(m.x), Z(m.z)); x.rotate(Math.PI - m.h); x.fillStyle = '#e2442f'; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(0, -8); x.lineTo(6, 6); x.lineTo(0, 3); x.lineTo(-6, 6); x.closePath(); x.stroke(); x.fill(); x.restore();
 }
 export function initUI(world) {
-  W = world; $('center').innerHTML = I('eye'); setInterval(drawMap, 90); $('map').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); W.goPoint((e.clientX - r.left) / r.width * 24 - 12, (e.clientY - r.top) / r.height * 21 - 10); }); $('h-set').innerHTML = I('gear'); $('sheet-x').innerHTML = I('x'); st.onChange(hud);
+  W = world; calcInit(); new ResizeObserver(() => { if (!dragged) reframe(); }).observe($('sheet'));
+  { const hd = $('sheet').querySelector('header'), el = $('sheet'); let d = null; hd.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; const r = el.getBoundingClientRect(), o = (el.style.translate || '0px 0px').split(' ').map(parseFloat); d = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: o[0] || 0, oy: o[1] || 0, r }; hd.setPointerCapture?.(e.pointerId); }); hd.addEventListener('pointermove', e => { if (d?.id !== e.pointerId) return; const dx = Math.max(60 - d.r.right, Math.min(innerWidth - 60 - d.r.left, e.clientX - d.x)), dy = Math.max(-d.r.top, Math.min(innerHeight - 56 - d.r.top, e.clientY - d.y)); if (Math.abs(dx) + Math.abs(dy) > 5) dragged = true; if (dragged) el.style.translate = `${d.ox + dx}px ${d.oy + dy}px`; }); for (const t of ['pointerup', 'pointercancel']) hd.addEventListener(t, () => d = null); } $('center').innerHTML = I('eye'); setInterval(drawMap, 90); $('map').addEventListener('click', e => { const r = e.currentTarget.getBoundingClientRect(); W.goPoint((e.clientX - r.left) / r.width * 24 - 12, (e.clientY - r.top) / r.height * 21 - 10); }); $('h-set').innerHTML = I('gear'); $('sheet-x').innerHTML = I('x'); st.onChange(hud);
   document.addEventListener('click', e => { const t = e.target.closest('[data-act]'); if (t && !t.disabled) ACT[t.dataset.act]?.(t.dataset.id); });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && sheet) close(); });
+  addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('calc').hidden) calcToggle(false); else if (sheet) close(); });
   const s = $('stick'), k = s.firstElementChild; let id = null; const mv = e => { const r = s.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / R, y = (e.clientY - r.top - R) / R; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } W.joy.x = x; W.joy.y = y; k.style.transform = `translate(${x * R * .62}px,${y * R * .62}px)`; }, off = e => { if (e.pointerId !== id) return; id = null; W.joy.x = W.joy.y = 0; k.style.transform = ''; };
   s.addEventListener('pointerdown', e => { e.preventDefault(); id = e.pointerId; s.setPointerCapture?.(id); mv(e); }); s.addEventListener('pointermove', e => e.pointerId === id && mv(e)); s.addEventListener('pointerup', off); s.addEventListener('pointercancel', off); s.addEventListener('lostpointercapture', off);
   setInterval(() => { if (document.hidden || document.body.dataset.screen !== 'play') return; if (S.clock < 1260) S.clock += 1; hud(); if (S.role === 'cashier' && W.sel?.kind === 'register') card(W.sel); }, 2000);

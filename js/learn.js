@@ -136,11 +136,11 @@ export function diagnose(q, v) {
   if (d <= 3) return '非常接近了，想法沒問題。再把個位仔細算一次。';
   return v > q.ans ? '這個答案有點太大。先估一估大概是幾十或幾百，再重新算。' : '這個答案有點太小。先估一估大概是幾十或幾百，再重新算。';
 }
-export function record(q, { tries, wrong, hints, solved }) {
+export function record(q, { tries, wrong, hints, solved, calc }) {
   if (!tries && !hints) return;
-  const g = S.log[q.skill]; g.q++; g.tries += tries; g.wrong += wrong; g.right += solved ? 1 : 0; g.hints += hints;
+  const g = S.log[q.skill]; g.q++; g.tries += tries; g.wrong += wrong; g.right += solved ? 1 : 0; g.hints += hints; g.calc = (g.calc || 0) + (calc ? 1 : 0);
   const first = solved && tries === 1; if (first) g.first++;
-  g.recent = [...g.recent, first && !hints ? 1 : 0].slice(-5);
+  g.recent = [...g.recent, first && !hints && !calc ? 1 : 0].slice(-5);
   if (!solved && !S.wrong.some(w => w.skill === q.skill && w.level === (q.level || S.level))) S.wrong = [...S.wrong, { skill: q.skill, level: q.level || S.level }].slice(-12);
   save();
 }

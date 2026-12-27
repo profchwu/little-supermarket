@@ -44,14 +44,21 @@
   <div id="track"></div>
   <nav id="dock" aria-label="功能選單"></nav>
   <div id="stick" aria-hidden="true"><i></i></div>
+  <button class="round" data-act="calc" id="calcb" aria-label="計算機" aria-expanded="false" aria-controls="calc"></button>
   <div id="mini"><button class="round" data-act="center" id="center" aria-label="視角回正"></button><canvas id="map" role="img" aria-label="賣場小地圖，點一下會走過去"></canvas></div>
   <div id="card" hidden></div>
 </div>
 
 <aside id="sheet" role="dialog" aria-labelledby="sheet-t" hidden>
-  <header><h2 id="sheet-t" tabindex="-1"></h2><button class="round" data-act="close" id="sheet-x" aria-label="關閉"></button></header>
+  <header><h2 id="sheet-t" tabindex="-1"></h2><button class="calcp" data-act="calc" id="sheet-c" aria-expanded="false" aria-controls="calc"></button><button class="round" data-act="close" id="sheet-x" aria-label="關閉"></button></header>
   <div id="sheet-b"></div>
 </aside>
+<section id="calc" role="dialog" aria-label="計算機" tabindex="-1" hidden>
+  <div class="scr"><small id="calc-s"></small><output id="calc-r" aria-live="polite">0</output></div>
+  <button class="round" data-act="calc" id="calc-x" aria-label="關閉計算機"></button>
+  <div id="calc-k"></div>
+</section>
+<canvas id="fxc" aria-hidden="true"></canvas><div id="fx" aria-hidden="true"></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script>
 // 太舊的瀏覽器：直接說明，不要停在載入畫面

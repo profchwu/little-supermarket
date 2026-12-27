@@ -81,6 +81,21 @@ export function qServings([, base, unit], name, food, L) {
   return { skill: L === 3 ? 'div' : 'mul', text: `${name} ${from} 人份要用 ${have} ${unit}${food}。做 ${m} 人份，要用多少${unit}？`, ans, unit, ask: '每個人吃的份量一樣，人變多，材料也要跟著變多。', hints: from > 1 ? ['先想 1 人份要用多少。', `${have} ÷ ${from} 是 1 人份。`, `再把 1 人份乘以 ${m}。`] : [`1 個人用 ${have}，2 個人用多少？`, `${m} 個人就是 ${m} 個 ${have}。`, `算式是 ${have} × ${m}。`], traps: [T(have + m, '你把份量和人數加起來了。每個人都要一份，用乘的。'), T(have * m, from > 1 ? `${have} 是 ${from} 人份的量，要先換成 1 人份。` : '')].filter(t => t.v !== ans), ex: '像這樣想：1 人份用 3 片，4 人份就是 3×4＝12 片。', ok: '1 人份的量 × 人數 ＝ 全部的量。', ext: '翻翻家裡的食譜，如果全家一起吃，材料要變成幾倍？' };
 }
 
+// ---------- 路人任務：用店裡真實的商品和價格隨機出題 ----------
+const two = () => { const a = pick(PRODUCTS); let b; do b = pick(PRODUCTS); while (b.id === a.id); return [a, b]; };
+export function qWhere(zones) {
+  const p = pick(PRODUCTS), all = Object.keys(zones), wrong = all.filter(z => z !== p.zone).sort(() => Math.random() - .5).slice(0, 2), ch = [p.zone, ...wrong].sort(() => Math.random() - .5);
+  return { kind: 'choice', text: `請問${p.name}在哪一區？`, choices: ch.map(z => zones[z].name), ans: ch.indexOf(p.zone), ask: '想想看這樣商品是什麼：要冰的、要冷凍的，還是可以放在一般架子上？', hints: ['先想它是吃的還是喝的。', '它需要放冰箱保存嗎？', '看看小地圖和貨架上方的招牌。'], traps: [], ex: '像這樣想：鮮奶要冰起來，所以在冷藏區。', ok: `${p.name}就在${zones[p.zone].name}。商店把同類的東西放在一起，找起來比較快。`, ext: '家裡的冰箱和櫃子，是怎麼分類放東西的？' };
+}
+export function qEnough(L = S.level) {
+  const [a, b] = two(), n = L === 1 ? 1 : int(1, L), m = L === 1 ? 1 : int(1, 3), pa = S.price[a.id], pb = S.price[b.id], sum = pa * n + pb * m, d = int(3, L === 1 ? 15 : 45), have = Math.max(5, Math.random() < .5 ? sum + d : sum - d), ok = have >= sum;
+  return { skill: 'budget', kind: 'choice', level: L, text: `我有 ${have} 元，想買 ${n} ${a.unit}${a.name}（每${a.unit} ${pa} 元）和 ${m} ${b.unit}${b.name}（每${b.unit} ${pb} 元）。錢夠嗎？`, choices: ['夠', '不夠'], ans: ok ? 0 : 1, ask: '先算兩種商品一共要多少錢，再和身上的錢比一比。', hints: ['先分別算出兩種商品各要多少錢。', '可以先估算：把價錢看成整十的數加起來。', `算式是 ${pa} × ${n} + ${pb} × ${m}，再和 ${have} 比大小。`], traps: [], ex: '像這樣想：有 50 元，買 20 元和 25 元的東西，一共 45 元，比 50 元少，所以夠。', ok: '付錢之前先算總價，就不會到收銀台才發現錢不夠。', ext: '如果錢不夠，你會先放回哪一樣？為什麼？' };
+}
+export function qCheaper(L = S.level) {
+  let a, b, n, m, va, vb; do { [a, b] = two(); n = L === 1 ? 1 : int(1, L + 1); m = L === 1 ? 1 : int(2, L + 2); va = S.price[a.id] * n; vb = S.price[b.id] * m; } while (va === vb);
+  return { skill: 'comp', kind: 'choice', level: L, text: '這兩個選擇，哪一個花的錢比較少？', choices: [`${n} ${a.unit}${a.name}（每${a.unit} ${S.price[a.id]} 元）`, `${m} ${b.unit}${b.name}（每${b.unit} ${S.price[b.id]} 元）`], ans: va < vb ? 0 : 1, ask: '把兩邊各要付多少錢算出來，再比大小。', hints: [n + m > 2 ? '不能只看單價，還要看買幾個。' : '哪一個數字比較小？', `第一個要付 ${S.price[a.id]} × ${n}。`, `第二個要付 ${S.price[b.id]} × ${m}。算好後比一比。`], traps: [], ex: '像這樣想：3 個 10 元是 30 元，2 個 18 元是 36 元，30 比 36 少。', ok: '比價時，單價和數量都要看。', ext: '花錢比較少的，一定是比較好的選擇嗎？' };
+}
+
 // ---------- 練習與前後測題庫：每種題型、每個程度各有範本 ----------
 const cheap = (r, a, b) => pick(PRODUCTS.filter(p => p.ref >= a && p.ref <= b), r);
 const G = {
@@ -90,39 +105,41 @@ const G = {
     return { ...qTotal(ls), skill: 'add' };
   },
   mul(L, r) {
-    const p = L === 1 ? int(2, 9, r) : L === 2 ? int(12, 48, r) : int(15, 65, r), n = L === 1 ? int(2, 5, r) : L === 2 ? int(3, 9, r) : int(12, 28, r), it = L === 1 ? '貼紙' : L === 2 ? '優格' : '飲料';
-    return { skill: 'mul', text: `一${L === 1 ? '張' : L === 2 ? '杯' : '瓶'}${it} ${p} 元，${L === 3 ? '全班' : ''}買 ${n} ${L === 1 ? '張' : L === 2 ? '杯' : '瓶'}，要付多少元？`, ans: p * n, unit: '元', ask: '每一個的價錢都一樣，買了好幾個。', hints: ['每個一樣多，可以用連加，也可以用什麼更快？', L === 1 ? `${n} 個 ${p} 加起來是多少？` : `把 ${n > 9 ? n : p} 拆成十位和個位，分開乘再相加。`, `算式是 ${p} × ${n}。`], traps: [T(p + n, '你把單價和數量加起來了。買幾個就要付幾次錢喔。'), T(p * (n - 1), '好像少算了一個。再數一次。'), T(p * (n + 1), '好像多算了一個。再數一次。')], ex: '像這樣想：一個 13 元買 4 個。10×4＝40，3×4＝12，合起來 52 元。', ok: '單價 × 數量 ＝ 總價。', ext: '家裡有哪些東西是一次買好幾個的？算算看一共多少錢。' };
+    const p = L === 1 ? int(2, 9, r) : L === 2 ? int(12, 48, r) : int(15, 65, r), n = L === 1 ? int(2, 5, r) : L === 2 ? int(3, 9, r) : int(12, 28, r), [it, u] = pick(L === 1 ? [['貼紙', '張'], ['糖果', '顆'], ['鉛筆', '枝'], ['橡皮筋', '條'], ['小卡片', '張']] : L === 2 ? [['優格', '杯'], ['飯糰', '個'], ['果汁', '瓶'], ['麵包', '個'], ['筆記本', '本']] : [['飲料', '瓶'], ['點心', '盒'], ['便當盒', '個'], ['水果', '份'], ['作業簿', '本']], r);
+    return { skill: 'mul', text: `一${u}${it} ${p} 元，${L === 3 ? pick(['全班', '園遊會', '校外教學'], r) : pick(['', '小安', '姐姐', '媽媽'], r)}買 ${n} ${u}，要付多少元？`, ans: p * n, unit: '元', ask: '每一個的價錢都一樣，買了好幾個。', hints: ['每個一樣多，可以用連加，也可以用什麼更快？', L === 1 ? `${n} 個 ${p} 加起來是多少？` : `把 ${n > 9 ? n : p} 拆成十位和個位，分開乘再相加。`, `算式是 ${p} × ${n}。`], traps: [T(p + n, '你把單價和數量加起來了。買幾個就要付幾次錢喔。'), T(p * (n - 1), '好像少算了一個。再數一次。'), T(p * (n + 1), '好像多算了一個。再數一次。')], ex: '像這樣想：一個 13 元買 4 個。10×4＝40，3×4＝12，合起來 52 元。', ok: '單價 × 數量 ＝ 總價。', ext: '家裡有哪些東西是一次買好幾個的？算算看一共多少錢。' };
   },
   div(L, r) {
     const n = L === 1 ? int(2, 5, r) : L === 2 ? int(3, 8, r) : int(3, 9, r); let u = L === 1 ? int(2, 6, r) : L === 2 ? int(11, 28, r) : int(6, 24, r); if (u === n) u++;
-    const o = L === 1 ? { text: `${n * u} 顆草莓平分給 ${n} 個小朋友，每人有幾顆？`, unit: '顆' } : L === 2 ? { text: `${n} 瓶綠茶一共 ${n * u} 元，每瓶多少元？`, unit: '元' } : { text: `一包 ${n * 100} 公克的堅果賣 ${n * u} 元，平均每 100 公克多少元？`, unit: '元' };
+    const o = L === 1 ? (([a, b, c]) => ({ text: `${n * u} ${b}${a}平分給 ${n} ${c}，每${c === '個小朋友' ? '人' : c}有幾${b}？`, unit: b }))(pick([['草莓', '顆', '個小朋友'], ['餅乾', '片', '個小朋友'], ['葡萄', '顆', '盤'], ['雞蛋', '顆', '盒'], ['糖果', '顆', '袋']], r)) : L === 2 ? (([a, b]) => ({ text: `${n} ${b}${a}一共 ${n * u} 元，每${b}多少元？`, unit: '元' }))(pick([['綠茶', '瓶'], ['豆漿', '盒'], ['可樂', '罐'], ['海苔', '包'], ['優格', '杯']], r)) : { text: `一包 ${n * 100} 公克的${pick(['堅果', '糙米', '麥片', '冷凍蔬菜', '義大利麵'], r)}賣 ${n * u} 元，平均每 100 公克多少元？`, unit: '元' };
     return { skill: 'div', ...o, ans: u, ask: L === 3 ? '把整包分成一份一份的 100 公克，看每一份多少錢。' : '把全部平均分開，每一份要一樣多。', hints: [L === 3 ? `${n * 100} 公克裡有幾個 100 公克？` : '全部有多少？要分成幾份？', `想想看：${n} 乘以多少會等於 ${n * u}？`, `算式是 ${n * u} ÷ ${n}。`], traps: [T(n * u * n, '你用了乘法。平分之後，每一份應該比全部少。'), T(n * u - n, '你用了減法。平分是分成一樣多的幾份，要用除的。'), T(n, '這是份數。題目問的是每一份有多少。')], ex: '像這樣想：20 元平分成 4 份，4×5＝20，所以每份 5 元。', ok: '總量 ÷ 份數 ＝ 每一份。', ext: '超市標籤上常有「每 100 公克多少元」的小字，下次找找看。' };
   },
-  change(L, r) { if (L === 1) { const paid = pick([50, 100], r); return qChange(paid - int(6, 34, r), paid); } if (L === 2) { const paid = pick([500, 1000], r); return qChange(paid - int(37, 289, r), paid); } const p = int(24, 65, r), n = int(3, 9, r), paid = p * n < 500 ? 500 : 1000, q = qChange(p * n, paid); return { ...q, text: `買 ${n} 盒每盒 ${p} 元的點心，付 ${paid} 元。應找回多少元？`, ask: '要分兩步：先算點心一共多少元，再算找零。', hints: [`先算 ${n} 盒點心一共多少元。`, `用 ${p} × ${n} 算出總價。`, `再用 ${paid} 減去剛才算出的總價。`], traps: [T(paid - p, `好像只算了 1 盒的錢，要買 ${n} 盒喔。`), T(p * n, '這是點心的總價。還有最後一步：算找零。')] }; },
+  change(L, r) { if (L === 1) { const paid = pick([50, 100], r); return qChange(paid - int(6, 34, r), paid); } if (L === 2) { const paid = pick([500, 1000], r); return qChange(paid - int(37, 289, r), paid); } const p = int(24, 65, r), n = int(3, 9, r), paid = p * n < 500 ? 500 : 1000, q = qChange(p * n, paid); return { ...q, text: `買 ${n} 盒每盒 ${p} 元的${pick(['點心', '餅乾', '草莓', '壽司', '麻糬'], r)}，付 ${paid} 元。應找回多少元？`, ask: '要分兩步：先算點心一共多少元，再算找零。', hints: [`先算 ${n} 盒點心一共多少元。`, `用 ${p} × ${n} 算出總價。`, `再用 ${paid} 減去剛才算出的總價。`], traps: [T(paid - p, `好像只算了 1 盒的錢，要買 ${n} 盒喔。`), T(p * n, '這是點心的總價。還有最後一步：算找零。')] }; },
   budget(L, r) {
-    if (L === 1) { const h = int(6, 9, r) * 10, u = int(12, 48, r); return qRemain(h, u, `小安有 ${h} 元，買點心用了 ${u} 元，還剩多少元？`); }
-    if (L === 2) { const h = int(3, 6, r) * 100, a = int(45, 120, r), b = int(35, 95, r), q = qRemain(h, a + b, `預算 ${h} 元，買菜用了 ${a} 元，買水果用了 ${b} 元。還剩多少元可以存起來？`); return { ...q, hints: ['一共花了哪兩筆錢？', `先算花掉的：${a} + ${b}。`, `再用 ${h} 減去花掉的錢。`], traps: [T(h - a, '還有買水果的錢沒扣掉。'), T(h - b, '還有買菜的錢沒扣掉。'), T(a + b, '這是花掉的錢。題目問還剩多少。')] }; }
-    const w = int(4, 12, r) * 10, k = int(5, 12, r), s = int(3, 9, r) * 50, g = s + w * k; return { skill: 'budget', text: `想買 ${g} 元的桌遊，已經存了 ${s} 元，每週再存 ${w} 元。還要幾週才存夠？`, ans: k, unit: '週', ask: '先看還差多少錢，再看每週存的錢要存幾次。', hints: [`還差多少元？用 ${g} 減 ${s}。`, `差的錢裡面有幾個 ${w}？`, `算式是 (${g} − ${s}) ÷ ${w}。`], traps: [T(g / w, '別忘了已經先存了一些錢，要先扣掉。'), T(g - s, '這是還差多少「元」。題目問要幾「週」。')], ex: '像這樣想：目標 300 元，已有 100 元，每週存 50 元。還差 200，200÷50＝4 週。', ok: '還差的錢 ÷ 每週存的錢 ＝ 要存的週數。', ext: '你有想存錢買的東西嗎？算算看要存幾週。' };
+    if (L === 1) { const h = int(6, 9, r) * 10, u = int(12, 48, r); return qRemain(h, u, `${pick(['小安', '小晴', '阿哲', '米米', '弟弟'], r)}有 ${h} 元，買${pick(['點心', '果汁', '鉛筆', '貼紙', '麵包'], r)}用了 ${u} 元，還剩多少元？`); }
+    if (L === 2) { const h = int(3, 6, r) * 100, a = int(45, 120, r), b = int(35, 95, r), q = qRemain(h, a + b, `預算 ${h} 元，買${pick(['菜', '肉', '米'], r)}用了 ${a} 元，買${pick(['水果', '牛奶', '麵包'], r)}用了 ${b} 元。還剩多少元可以存起來？`); return { ...q, hints: ['一共花了哪兩筆錢？', `先算花掉的：${a} + ${b}。`, `再用 ${h} 減去花掉的錢。`], traps: [T(h - a, '還有第二筆花費沒扣掉。'), T(h - b, '還有第一筆花費沒扣掉。'), T(a + b, '這是花掉的錢。題目問還剩多少。')] }; }
+    const w = int(4, 12, r) * 10, k = int(5, 12, r), s = int(3, 9, r) * 50, g = s + w * k; return { skill: 'budget', text: `想買 ${g} 元的${pick(['桌遊', '故事書', '籃球', '積木', '滑板'], r)}，已經存了 ${s} 元，每週再存 ${w} 元。還要幾週才存夠？`, ans: k, unit: '週', ask: '先看還差多少錢，再看每週存的錢要存幾次。', hints: [`還差多少元？用 ${g} 減 ${s}。`, `差的錢裡面有幾個 ${w}？`, `算式是 (${g} − ${s}) ÷ ${w}。`], traps: [T(g / w, '別忘了已經先存了一些錢，要先扣掉。'), T(g - s, '這是還差多少「元」。題目問要幾「週」。')], ex: '像這樣想：目標 300 元，已有 100 元，每週存 50 元。還差 200，200÷50＝4 週。', ok: '還差的錢 ÷ 每週存的錢 ＝ 要存的週數。', ext: '你有想存錢買的東西嗎？算算看要存幾週。' };
   },
-  disc(L, r) { if (L === 1) return qSale(pick(['果汁', '餅乾', '海苔'], r), int(18, 45, r), { off: pick([5, 8, 10], r) }); if (L === 2) return qCoupon(int(205, 390, r), { min: 200, off: pick([20, 30, 50], r) }); return qSale(pick(['書包', '水壺', '禮盒'], r), int(6, 45, r) * 20, { rate: pick([7, 8, 9, 8.5], r) }); },
+  disc(L, r) { if (L === 1) return qSale(pick(['果汁', '餅乾', '海苔', '優格', '吐司', '洋芋片'], r), int(18, 45, r), { off: pick([5, 8, 10], r) }); if (L === 2) return qCoupon(int(205, 390, r), { min: 200, off: pick([20, 30, 50], r) }); return qSale(pick(['書包', '水壺', '禮盒', '雨傘', '外套', '球鞋'], r), int(6, 45, r) * 20, { rate: pick([7, 8, 9, 8.5], r) }); },
   comp(L, r) {
-    const flip = r() < .5, C = (a, b) => flip ? [b, a] : [a, b]; let A, B, va, vb, ask, h3, ex;
-    if (L === 1) { va = int(21, 60, r); vb = va + pick([-9, -3, 4, 10], r); A = `甲店果汁 ${va} 元`; B = `乙店果汁 ${vb} 元`; ask = '一樣的東西，價錢比較小的比較便宜。'; h3 = '先比十位，十位大的數就比較大；十位一樣再比個位。'; ex = '像這樣想：38 和 42，3 個十比 4 個十少，所以 38 比較小。'; }
-    else if (L === 2) { const n = int(3, 6, r); vb = int(15, 30, r); va = vb + pick([-3, -2, 2, 3], r); A = `甲店 ${n} 瓶一組賣 ${va * n} 元`; B = `乙店每瓶 ${vb} 元`; ask = '一個是整組的價錢，一個是單瓶的價錢，要先換成一樣的單位才能比。'; h3 = `算出甲店每瓶多少：${va * n} ÷ ${n}，再和 ${vb} 比。`; ex = '像這樣想：4 瓶 72 元，72÷4＝18，每瓶 18 元，比單瓶 20 元便宜。'; }
+    const flip = r() < .5, [it, un] = pick([['果汁', '瓶'], ['鮮奶', '瓶'], ['優格', '杯'], ['海苔', '包'], ['麵包', '個']], r), C = (a, b) => flip ? [b, a] : [a, b]; let A, B, va, vb, ask, h3, ex;
+    if (L === 1) { va = int(21, 60, r); vb = va + pick([-9, -3, 4, 10], r); A = `甲店${it} ${va} 元`; B = `乙店${it} ${vb} 元`; ask = '一樣的東西，價錢比較小的比較便宜。'; h3 = '先比十位，十位大的數就比較大；十位一樣再比個位。'; ex = '像這樣想：38 和 42，3 個十比 4 個十少，所以 38 比較小。'; }
+    else if (L === 2) { const n = int(3, 6, r); vb = int(15, 30, r); va = vb + pick([-3, -2, 2, 3], r); A = `甲店 ${n} ${un}一組賣 ${va * n} 元`; B = `乙店每${un} ${vb} 元`; ask = '一個是整組的價錢，一個是單個的價錢，要先換成一樣的單位才能比。'; h3 = `算出甲店每${un}多少：${va * n} ÷ ${n}，再和 ${vb} 比。`; ex = '像這樣想：4 瓶 72 元，72÷4＝18，每瓶 18 元，比單瓶 20 元便宜。'; }
     else { const p = int(2, 8, r) * 10, rate = pick([6, 7, 8], r); va = p * 2; vb = p * 3 * rate / 10; A = `甲店「買二送一」`; B = `乙店「全部打 ${rate} 折」`; ask = `都要買 3 個，每個原價 ${p} 元。比比看拿到 3 個一共要付多少。`; h3 = `甲店付 2 個的錢：${p} × 2。乙店付 ${p} × 3 × ${rate / 10}。`; ex = '像這樣想：原價 10 元買 3 個。買二送一付 20 元；打 9 折付 27 元。'; A += `（原價 ${p} 元）`; B += `（原價 ${p} 元）`; }
     const ch = C([A, va], [B, vb]);
-    return { skill: 'comp', kind: 'choice', text: L === 3 ? '要買 3 個，哪一家比較便宜？' : '一樣的果汁，哪一家比較便宜？', choices: [...ch.map(c => c[0]), '兩家一樣'], ans: va === vb ? 2 : ch[0][1] < ch[1][1] ? 0 : 1, ask, hints: ['先圈出兩家的價錢，看看單位一不一樣。', L === 1 ? '哪一個數比較小？' : '兩邊都換成「買一樣多要付多少」再比。', h3], traps: [], ex, ok: '比價錢之前，先讓兩邊的數量或單位一樣。', ext: '大包裝一定比較划算嗎？用單價檢查看看，也想想吃不吃得完。' };
+    return { skill: 'comp', kind: 'choice', text: L === 3 ? '要買 3 個，哪一家比較便宜？' : `一樣的${it}，哪一家比較便宜？`, choices: [...ch.map(c => c[0]), '兩家一樣'], ans: va === vb ? 2 : ch[0][1] < ch[1][1] ? 0 : 1, ask, hints: ['先圈出兩家的價錢，看看單位一不一樣。', L === 1 ? '哪一個數比較小？' : '兩邊都換成「買一樣多要付多少」再比。', h3], traps: [], ex, ok: '比價錢之前，先讓兩邊的數量或單位一樣。', ext: '大包裝一定比較划算嗎？用單價檢查看看，也想想吃不吃得完。' };
   },
   profit(L, r) {
-    if (r() < .4) { const a = int(18, 24, r) * (L === 1 ? 1 : 3), b = int(6, 14, r) * (L === 1 ? 1 : 3), c = int(5, 12, r) * (L === 1 ? 1 : 4); return { skill: 'profit', text: `貨架上有 ${a} 盒鮮奶，賣出 ${b} 盒，又補了 ${c} 盒。現在有幾盒？`, ans: a - b + c, unit: '盒', ask: '賣出去會變少，補貨會變多，要照順序算。', hints: ['「賣出」之後變多還是變少？', `先算 ${a} − ${b}。`, `再把補的 ${c} 盒加上去。`], traps: [T(a + b + c, '賣出去的要拿走，不是加上。'), T(a - b, '還有補貨的沒算進去。'), T(a - b - c, '補貨會讓架上變多喔。')], ex: '像這樣想：有 10 盒，賣 4 盒剩 6 盒，再補 5 盒就是 11 盒。', ok: '原有 − 賣出 ＋ 補貨 ＝ 現在庫存。', ext: '打開家裡冰箱看看，哪樣東西的「庫存」快沒了？' }; }
+    if (r() < .4) { const a = int(18, 24, r) * (L === 1 ? 1 : 3), b = int(6, 14, r) * (L === 1 ? 1 : 3), c = int(5, 12, r) * (L === 1 ? 1 : 4); return { skill: 'profit', text: `貨架上有 ${a} 盒${pick(['鮮奶', '豆漿', '雞蛋', '餅乾', '巧克力', '豆腐'], r)}，賣出 ${b} 盒，又補了 ${c} 盒。現在有幾盒？`, ans: a - b + c, unit: '盒', ask: '賣出去會變少，補貨會變多，要照順序算。', hints: ['「賣出」之後變多還是變少？', `先算 ${a} − ${b}。`, `再把補的 ${c} 盒加上去。`], traps: [T(a + b + c, '賣出去的要拿走，不是加上。'), T(a - b, '還有補貨的沒算進去。'), T(a - b - c, '補貨會讓架上變多喔。')], ex: '像這樣想：有 10 盒，賣 4 盒剩 6 盒，再補 5 盒就是 11 盒。', ok: '原有 − 賣出 ＋ 補貨 ＝ 現在庫存。', ext: '打開家裡冰箱看看，哪樣東西的「庫存」快沒了？' }; }
     if (L === 1) { const c = int(11, 40, r); return qProfit(c + int(6, 25, r), c); }
     if (L === 3) return qProfit(int(32, 78, r) * 100, int(18, 26, r) * 100 + int(1, 9, r) * 10, int(4, 9, r) * 160);
-    const c = int(12, 30, r), g = int(4, 12, r), n = int(5, 9, r); return { skill: 'profit', text: `餅乾每盒成本 ${c} 元，賣 ${c + g} 元。賣出 ${n} 盒，一共賺多少元？`, ans: g * n, unit: '元', ask: '賣一盒會賺一點點，賣很多盒就把每盒賺的合起來。', hints: ['先想賣 1 盒賺多少。', `一盒賺 ${c + g} − ${c}。`, `再乘以 ${n} 盒。`], traps: [T((c + g) * n, '這是收入，還沒扣掉成本。'), T(g, '這是賣 1 盒賺的錢。題目賣了好幾盒。'), T(c * n, '這是成本。題目問賺多少。')], ex: '像這樣想：成本 10 元賣 15 元，一個賺 5 元，賣 4 個賺 20 元。', ok: '(售價 − 成本) × 數量 ＝ 利潤。', ext: '園遊會擺攤時，除了材料費，還有哪些成本？' };
+    const c = int(12, 30, r), g = int(4, 12, r), n = int(5, 9, r); return { skill: 'profit', text: `${pick(['餅乾', '起司', '巧克力', '魚片', '豆腐'], r)}每盒成本 ${c} 元，賣 ${c + g} 元。賣出 ${n} 盒，一共賺多少元？`, ans: g * n, unit: '元', ask: '賣一盒會賺一點點，賣很多盒就把每盒賺的合起來。', hints: ['先想賣 1 盒賺多少。', `一盒賺 ${c + g} − ${c}。`, `再乘以 ${n} 盒。`], traps: [T((c + g) * n, '這是收入，還沒扣掉成本。'), T(g, '這是賣 1 盒賺的錢。題目賣了好幾盒。'), T(c * n, '這是成本。題目問賺多少。')], ex: '像這樣想：成本 10 元賣 15 元，一個賺 5 元，賣 4 個賺 20 元。', ok: '(售價 − 成本) × 數量 ＝ 利潤。', ext: '園遊會擺攤時，除了材料費，還有哪些成本？' };
   },
 };
-export const gen = (skill, L = S.level, r = Math.random) => ({ ...G[skill](L, r), level: L });
-// 前測與後測為平行題本：題型與難度相同、數字不同
-export const testForm = (which, L) => { const r = rng((which === 'pre' ? 2003 : 4219) + L * 17); return Object.keys(SKILLS).map(k => { let q; do q = gen(k, L, r); while (k === 'profit' && q.text.startsWith('貨架')); return q; }); };
+// 每次都重新隨機出題；最近出過的 80 題不會重複
+const seen = [], keyOf = q => q.text + JSON.stringify(q.table || '') + (q.choices || '');
+export function gen(skill, L = S.level, r = Math.random) { let q, k, i = 0; do { q = G[skill](L, r); k = keyOf(q); } while (seen.includes(k) && ++i < 40); seen.push(k); if (seen.length > 80) seen.shift(); return { ...q, level: L }; }
+// 前測與後測為平行題本：題型與難度相同，數字每次隨機產生
+export const testForm = L => Object.keys(SKILLS).map(k => { let q; do q = gen(k, L); while (k === 'profit' && q.text.startsWith('貨架')); return q; });
 
 // ---------- 錯誤診斷：指出想法上的線索，不說出答案 ----------
 export function diagnose(q, v) {
@@ -137,7 +154,7 @@ export function diagnose(q, v) {
   return v > q.ans ? '這個答案有點太大。先估一估大概是幾十或幾百，再重新算。' : '這個答案有點太小。先估一估大概是幾十或幾百，再重新算。';
 }
 export function record(q, { tries, wrong, hints, solved, calc }) {
-  if (!tries && !hints) return;
+  if (!q.skill || (!tries && !hints)) return;
   const g = S.log[q.skill]; g.q++; g.tries += tries; g.wrong += wrong; g.right += solved ? 1 : 0; g.hints += hints; g.calc = (g.calc || 0) + (calc ? 1 : 0);
   const first = solved && tries === 1; if (first) g.first++;
   g.recent = [...g.recent, first && !hints && !calc ? 1 : 0].slice(-5);

@@ -1,5 +1,5 @@
 // 遊戲狀態與自動存檔。只存在這台裝置的瀏覽器，不含姓名等個人資料。
-import { PRODUCTS, ZONES, P, byZone, SKILLS } from './data.js';
+import { PRODUCTS, ZONES, P, byZone, SKILLS, TASKS } from './data.js';
 const KEY = 'little-supermarket-v1';
 export const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 export const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
@@ -13,7 +13,7 @@ const blank = () => ({
   list: { items: [], free: null, budget: 0, done: false }, sale: {}, coupons: [], stamps: 0, spent: 0, claimed: [], cartc: '',
   tasks: [], cooked: {}, served: 0, layout: Object.keys(ZONES), floor: 'cream', wall: 'mint', deco: { plants: true, balls: true },
   log: Object.fromEntries(Object.keys(SKILLS).map(k => [k, { q: 0, tries: 0, right: 0, wrong: 0, hints: 0, calc: 0, first: 0, recent: [] }])),
-  wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0, stars: [0, 0, 0], helped: 0, energy: 0, grow: {}, wet: {}, goals: 0, friend: {},
+  wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0, stars: [0, 0, 0], helped: 0, energy: 0, grow: {}, wet: {}, goals: 0, friend: {}, fday: {}, found: {}, nook: [], place: {}, fixed: false, points: 0, cook: null, shift: null, cleaned: 0, starP: [], plant: {}, dolls: [], tickets: 0, wetDay: 0,
   set: { sound: true, shadow: true, voice: false, quality: 'auto', guide: true },
 });
 export let S = blank();
@@ -37,9 +37,14 @@ export const cartCount = () => Object.values(S.cart).reduce((a, b) => a + b, 0);
 export const lines = c => Object.entries(c).map(([id, n]) => ({ id, n, name: P[id].name, unit: P[id].unit, price: salePrice(id), full: S.price[id] }));
 export const total = ls => ls.reduce((a, l) => a + l.price * l.n, 0);
 
+const mix = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
+/** 每次遊戲用程式隨機安排：哪一區在哪個貨架、區內商品的左右順序。店長可以改成固定 */
+export function shuffleShelves(force) { if (S.fixed && !force) return; const old = S.layout.join(); do S.layout = mix(Object.keys(ZONES)); while (S.layout.join() === old); S.place = Object.fromEntries(Object.keys(ZONES).map(z => [z, mix(byZone(z).map(p => p.id))])); }
+export const shelfOrder = z => { const o = S.place?.[z], a = byZone(z); return o?.length === a.length ? a.slice().sort((x, y) => o.indexOf(x.id) - o.indexOf(y.id)) : a; };
 export function newDay() {
-  S.day++; S.clock = 540; S.cart = {}; S.served = 0; S.stars = [0, 0, 0]; S.helped = 0; S.wet = {}; S.pets = 0; S.goals = 0;
-  const r = rng(S.day * 7919 + S.level * 101 + S.stamps), L = S.level;
+  shuffleShelves();
+  S.day++; S.clock = 540; S.cart = {}; S.served = 0; S.stars = [0, 0, 0]; S.helped = 0; S.wet = {}; S.pets = 0; S.goals = 0; S.fday = {}; S.nook = [];
+  const r = Math.random, L = S.level; // 天氣、特價和購物清單每天都隨機
   S.weather = pick(['sun', 'sun', 'cloud', 'rain'], r);
   // 今日特價
   S.sale = {};
@@ -67,8 +72,9 @@ export function newDay() {
   items.forEach(i => { if (S.stock[i.id] < i.n + 2) S.stock[i.id] = 10; });
   if (free) byZone(free).forEach(p => { if (S.stock[p.id] < 1) S.stock[p.id] = 6; });
   // 每日任務（三項）
-  const rest = ['help', 'cashier', 'quiz', 'manage', 'cook'], k = (S.day - 1) % 5;
-  S.tasks = [['list'], [rest[k]], [rest[(k + 1) % 5]]].map(([id]) => ({ id, p: 0, done: false }));
+  const old = S.tasks.map(t => t.id), rest = mix(Object.keys(TASKS).filter(k => k !== 'list' && !(k === 'water' && !S.deco.plants) && !(k === 'goal' && !S.deco.balls))).sort((a, b) => old.includes(a) - old.includes(b)); // 盡量不和昨天重複
+  S.tasks = ['list', rest[0], rest[1]].map(id => ({ id, p: 0, n: int(...TASKS[id].n, r), done: false }));
+  S.starP = mix([...Array(11).keys()]).slice(0, 3);
   S.tasksOffered += 3;
   if (S.day % 2 === 0 && S.coupons.length < 3) S.coupons.push(newCoupon());
   save();

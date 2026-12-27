@@ -81,14 +81,23 @@ export const REWARDS = [
 ];
 export const PETS = { cat: '小貓', dog: '小狗', pig: '小豬', cow: '小牛' }; // 一開始就能選，其他用印章兌換
 export const GOALS = [{ name: '繪本一本', cost: 250 }, { name: '跳繩和毽子', cost: 400 }, { name: '桌遊', cost: 680 }, { name: '小小腳踏車', cost: 1800 }];
+// 每日任務：n 是 [最少, 最多]，每天隨機抽項目和數量
 export const TASKS = {
-  list:    { name: '完成今天的購物清單', role: 'customer' },
-  cashier: { name: '幫 3 位客人結帳', role: 'cashier', n: 3 },
-  quiz:    { name: '完成 5 題數學練習', n: 5 },
-  manage:  { name: '補貨並營業一天', role: 'manager' },
-  cook:    { name: '做好一道料理' },
-  help:    { name: '幫助 1 位有問題的客人' },
+  list:    { name: () => '完成今天的購物清單', role: 'customer', n: [1, 1] },
+  cashier: { name: n => `幫 ${n} 位客人結帳`, role: 'cashier', n: [1, 3] },
+  quiz:    { name: n => `完成 ${n} 題數學練習`, n: [3, 6] },
+  manage:  { name: () => '補貨並營業一天', role: 'manager', n: [1, 1] },
+  cook:    { name: n => `做好 ${n} 道料理`, n: [1, 2] },
+  help:    { name: n => `完成 ${n} 個路人的任務`, n: [1, 3] },
+  pet:     { name: n => `摸店裡的動物 ${n} 次`, n: [2, 4] },
+  water:   { name: n => `幫 ${n} 盆植物澆水`, n: [2, 4] },
+  goal:    { name: n => `踢進 ${n} 球`, n: [1, 3] },
+  star:    { name: n => `找到 ${n} 顆藏起來的星星`, n: [1, 3] },
+  clean:   { name: n => `打掃 ${n} 個髒掉的地方`, n: [2, 4] },
+  find:    { name: () => '摸到 1 隻躲在角落的小動物', n: [1, 1] },
 };
+// 玩偶：完成一個任務得到 1 張兌換券，1 張換 1 個
+export const DOLLS = Object.entries({ bear: '小棕熊', polar: '北極熊', blackbear: '台灣黑熊', panda: '貓熊', koala: '無尾熊', rabbit: '兔子', cat: '橘貓', dog: '小狗', fox: '狐狸', pig: '小豬', cow: '乳牛', sheep: '綿羊', tiger: '老虎', lion: '獅子', monkey: '猴子', elephant: '大象', giraffe: '長頸鹿', hippo: '河馬', mouse: '小老鼠', frog: '青蛙', dino: '小恐龍', unicorn: '獨角獸', chick: '小雞', duck: '鴨子', owl: '貓頭鷹', penguin: '企鵝', whale: '鯨魚', octopus: '章魚', bee: '小蜜蜂', ladybug: '瓢蟲' }).map(([id, name]) => ({ id: 'doll_' + id, look: id, name: name + '玩偶', kind: 'doll', n: 1 }));
 export const HAIR = { short: '短髮', bob: '鮑伯頭', pony: '馬尾', buns: '雙丸子', curly: '捲髮', spiky: '刺蝟頭', long: '長直髮' };
 // 一開始就能戴的造型帽
 export const HATS = { santa: '聖誕老公公', apple: '紅蘋果', orange: '橘子', banana: '香蕉', watermelon: '西瓜', navel: '柳丁', pineapple: '鳳梨', sugarapple: '釋迦', grape: '葡萄', persimmon: '柿子', guava: '芭樂', dragonfruit: '火龍果', kiwi: '奇異果', melon: '哈密瓜' };
@@ -108,3 +117,5 @@ export const SKILLS = {
   comp:   { name: '價格比較', short: '比價' },
   profit: { name: '成本、利潤與庫存', short: '利潤' },
 };
+
+export const DISHES = RECIPES.map(r => ({ id: 'dish_' + r.id, look: r.id, kind: 'dish', name: r.name }));

@@ -7,10 +7,10 @@ export const int = (a, b, r = Math.random) => a + Math.floor(r() * (b - a + 1));
 
 const blank = () => ({
   v: 1, started: false, level: 2, role: 'customer', day: 0, clock: 540, weather: 'sun',
-  avatar: { gender: 'girl', hair: 'bob', hairc: '#5a3421', skin: '#f3bd92', outfit: 'overall', cloth: '#ffb52e', hat: '', glasses: false },
+  avatar: { gender: 'girl', hair: 'bob', hairc: '#5a3421', skin: '#f3bd92', outfit: 'overall', cloth: '#ffb52e', hat: '', glasses: false, scarf: false, bag: false, pet: '' },
   wallet: 0, bank: 0, goal: 0, cart: {}, pantry: {}, stock: Object.fromEntries(PRODUCTS.map((p, i) => [p.id, 8 + (i * 7) % 13])), price: Object.fromEntries(PRODUCTS.map(p => [p.id, p.ref])),
   cash: 5000, reports: [], shifts: { ming: [1, 1, 0], yun: [0, 1, 1], de: [0, 0, 1], shan: [0, 0, 0] },
-  list: { items: [], free: null, budget: 0, done: false }, sale: {}, coupons: [], stamps: 0, claimed: [],
+  list: { items: [], free: null, budget: 0, done: false }, sale: {}, coupons: [], stamps: 0, spent: 0, claimed: [], cartc: '',
   tasks: [], cooked: {}, served: 0, layout: Object.keys(ZONES), floor: 'cream', wall: 'mint', deco: { plants: true, balls: true },
   log: Object.fromEntries(Object.keys(SKILLS).map(k => [k, { q: 0, tries: 0, right: 0, wrong: 0, hints: 0, calc: 0, first: 0, recent: [] }])),
   wrong: [], tests: { pre: null, post: null }, tasksOffered: 0, tasksDone: 0, stars: [0, 0, 0], helped: 0, energy: 0, grow: {}, wet: {}, goals: 0,

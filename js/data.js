@@ -70,17 +70,16 @@ export const RECIPES = [
   { id: 'braisedtofu', name: '醬燒豆腐', need: { tofu: 2, soysauce: 1 }, per: ['tofu', 2, '塊'], steps: ['豆腐切成厚片', '請大人把豆腐煎黃', '加入醬油和一點水', '煮到收汁'] },
   { id: 'dumplingmeal', name: '水餃蔬菜餐', need: { dumpling: 1, cabbage: 1, carrot: 1 }, per: ['dumpling', 8, '顆'], steps: ['蔬菜洗淨切好', '請大人煮一鍋滾水', '放入水餃煮到浮起', '加入蔬菜燙熟、盛盤'] },
 ];
-// 集章兌換：依「完成學習任務」得到的印章，不是依遊戲金錢
+// 印章兌換：印章來自完成學習任務，不是遊戲金錢。n 是需要的印章數，kind 決定兌換後放在哪裡
 export const REWARDS = [
-  { n: 2,  id: 'cap', kind: 'hat', name: '棒球帽' },
-  { n: 4,  id: 'floor_mint', kind: 'floor', name: '薄荷格子地板' },
-  { n: 6,  id: 'beret', kind: 'hat', name: '貝雷帽' },
-  { n: 8,  id: 'deco_balloon', kind: 'deco', name: '彩色氣球' },
-  { n: 11, id: 'glasses', kind: 'hat', name: '圓框眼鏡' },
-  { n: 14, id: 'floor_wood', kind: 'floor', name: '木紋地板' },
-  { n: 17, id: 'chef', kind: 'hat', name: '主廚帽' },
-  { n: 20, id: 'deco_garland', kind: 'deco', name: '慶典彩旗' },
+  { id: 'deco_balloon', n: 2, kind: 'deco', name: '彩色氣球' }, { id: 'deco_rug', n: 3, kind: 'deco', name: '彩虹地毯' }, { id: 'deco_flowers', n: 3, kind: 'deco', name: '花圃' }, { id: 'deco_lantern', n: 4, kind: 'deco', name: '紅燈籠' }, { id: 'deco_garland', n: 4, kind: 'deco', name: '慶典彩旗' },
+  { id: 'deco_bench', n: 4, kind: 'deco', name: '休息長椅' }, { id: 'deco_clock', n: 5, kind: 'deco', name: '大時鐘' }, { id: 'deco_lights', n: 5, kind: 'deco', name: '彩色燈串' }, { id: 'deco_snowman', n: 6, kind: 'deco', name: '雪人' }, { id: 'deco_statue', n: 6, kind: 'deco', name: '蘋果雕像' }, { id: 'deco_tree', n: 8, kind: 'deco', name: '聖誕樹' }, { id: 'deco_aquarium', n: 10, kind: 'deco', name: '水族箱' },
+  { id: 'floor_mint', n: 3, kind: 'floor', name: '薄荷格子地板' }, { id: 'floor_pink', n: 3, kind: 'floor', name: '櫻花格子地板' }, { id: 'floor_sea', n: 3, kind: 'floor', name: '海洋格子地板' }, { id: 'floor_wood', n: 4, kind: 'floor', name: '木紋地板' }, { id: 'lemon', n: 3, kind: 'wall', name: '檸檬黃牆面' }, { id: 'lavender', n: 3, kind: 'wall', name: '薰衣草牆面' },
+  { id: 'cap', n: 2, kind: 'hat', name: '棒球帽' }, { id: 'beret', n: 3, kind: 'hat', name: '貝雷帽' }, { id: 'chef', n: 4, kind: 'hat', name: '主廚帽' }, { id: 'crown', n: 8, kind: 'hat', name: '金色皇冠' }, { id: 'glasses', n: 3, kind: 'acc', name: '圓框眼鏡' }, { id: 'scarf', n: 3, kind: 'acc', name: '紅色圍巾' }, { id: 'bag', n: 4, kind: 'acc', name: '小背包' },
+  { id: 'cart_sky', n: 4, kind: 'cart', name: '天空藍購物車', c: '#2f93cc' }, { id: 'cart_mint', n: 4, kind: 'cart', name: '薄荷綠購物車', c: '#46a35a' }, { id: 'cat_bow', n: 3, kind: 'catw', name: '店貓的領結' }, { id: 'cat_bed', n: 4, kind: 'catw', name: '店貓的軟墊' },
+  { id: 'rabbit', n: 5, kind: 'pet', name: '小兔子' }, { id: 'chick', n: 5, kind: 'pet', name: '小雞' }, { id: 'sheep', n: 7, kind: 'pet', name: '小綿羊' }, { id: 'penguin', n: 9, kind: 'pet', name: '小企鵝' },
 ];
+export const PETS = { cat: '小貓', dog: '小狗', pig: '小豬', cow: '小牛' }; // 一開始就能選，其他用印章兌換
 export const GOALS = [{ name: '繪本一本', cost: 250 }, { name: '跳繩和毽子', cost: 400 }, { name: '桌遊', cost: 680 }, { name: '小小腳踏車', cost: 1800 }];
 export const TASKS = {
   list:    { name: '完成今天的購物清單', role: 'customer' },
@@ -94,7 +93,7 @@ export const HAIR = { short: '短髮', bob: '鮑伯頭', pony: '馬尾', buns: '
 // 一開始就能戴的造型帽
 // 造型帽確認前先關閉；改成 true 就會出現在換造型
 export const SHOW_HATS = false;
-export const HATS = !SHOW_HATS ? {} : { santa: '聖誕老公公', apple: '紅蘋果', orange: '橘子', banana: '香蕉', watermelon: '西瓜', navel: '柳丁', pineapple: '鳳梨', sugarapple: '釋迦', grape: '葡萄', persimmon: '柿子', guava: '芭樂', dragonfruit: '火龍果', kiwi: '奇異果' };
+export const HATS = !SHOW_HATS ? {} : { santa: '聖誕老公公', apple: '紅蘋果', orange: '橘子', banana: '香蕉', watermelon: '西瓜', navel: '柳丁', pineapple: '鳳梨', sugarapple: '釋迦', grape: '葡萄', persimmon: '柿子', guava: '芭樂', dragonfruit: '火龍果', kiwi: '奇異果', melon: '哈密瓜' };
 export const OUTFITS = { tee: 'T 恤短褲', hoodie: '連帽外套', overall: '吊帶褲', dress: '洋裝', stripe: '條紋衫' };
 export const HAIRC = ['#2b1c18', '#5a3421', '#9a5b2c', '#d99b3d', '#c4472e', '#4a5fb0', '#d3709b'];
 export const CLOTHC = ['#f0503c', '#ffb52e', '#2f93cc', '#46a35a', '#8f62c9', '#f08cae', '#3d4a5c'];

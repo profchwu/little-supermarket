@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { PRODUCTS } from './data.js';
+import { EN, tr } from './i18n.js';
 export const FONT = '"Chiron GoRound TC","Huninn","Noto Sans TC","Noto Sans CJK TC","PingFang TC","Microsoft JhengHei",sans-serif';
 const COLS = 8, ROWS = 5, CELL = 256;
 const col = new THREE.Color(), v3 = new THREE.Vector3();
@@ -42,7 +43,8 @@ export function makeAtlas() {
     x.beginPath(); x.moveTo(0, 190); x.quadraticCurveTo(70, 160, 128, 190); x.quadraticCurveTo(190, 220, 256, 184); x.lineTo(256, 256); x.lineTo(0, 256); x.fill();
     x.globalAlpha = .18; x.beginPath(); x.arc(128, 104, 92, 0, 7); x.fill(); x.globalAlpha = 1;
     x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle'; const n = p.name;
-    if (n.length <= 2) { x.font = `900 108px ${FONT}`; x.fillText(n, 128, 108); }
+    if (EN) { const ws = tr(n).replace(/^./, c => c.toUpperCase()).split(' '); ws.forEach((w, i) => { let f = ws.length > 1 ? 74 : 92; x.font = `900 ${f}px ${FONT}`; f = Math.min(f, f * 236 / x.measureText(w).width); x.font = `900 ${f}px ${FONT}`; x.fillText(w, 128, 108 + (i - (ws.length - 1) / 2) * 78); }); }
+    else     if (n.length <= 2) { x.font = `900 108px ${FONT}`; x.fillText(n, 128, 108); }
     else { const k = Math.ceil(n.length / 2); x.font = `900 ${n.length === 3 ? 82 : 88}px ${FONT}`; if (n.length === 3) x.fillText(n, 128, 108, 240); else { x.fillText(n.slice(0, k), 128, 62); x.fillText(n.slice(k), 128, 148); } }
     x.restore();
   }

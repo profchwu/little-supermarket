@@ -215,3 +215,5 @@ body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-to
 @media(max-width:760px) and (orientation:portrait) and (min-width:351px){body:not(.has-sheet) #toast{left:calc(50% - 33px);max-width:calc(100vw - 96px)}}
 #toast{pointer-events:none}
 @media(min-width:600px) and (max-width:760px) and (min-height:800px){#card{bottom:206px}}
+html.en .logo span{display:none}html.en .logo h1{font-size:clamp(44px,10.500vw,96px)}html.en #dock button{letter-spacing:-.02em}
+html.en .energy+.note{position:static;margin:0}html.en #sheet .items li[style*=wrap]>.g{flex:1 1 60%}

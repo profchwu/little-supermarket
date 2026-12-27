@@ -1,5 +1,6 @@
 // 3D 賣場：場景、貨架、顧客、鏡頭、操作。數學與介面邏輯在 ui.js。
 import * as THREE from 'three';
+import { EN } from './i18n.js';
 import { PRODUCTS, P, ZONES, byZone, HATS, REWARDS, HAIR, OUTFITS, HAIRC, CLOTHC, SKIN } from './data.js';
 import { S, pick, int, salePrice, saleText, shelfOrder } from './state.js';
 import { makeAtlas, productGeo, cartGeo, makeCharacter, part, merge, textTex, G3, FONT } from './models.js';
@@ -74,7 +75,7 @@ export async function createWorld(canvas, cb, progress) {
       for (const k of [-1.35, 1.35]) a.push(part(cyl(.03, .03, .95, 8), '#fff6e2', { p: [k, 1.7, -.5] }));
     }
     const body = new THREE.Mesh(merge(a), smat); body.castShadow = body.receiveShadow = true; g.add(body);
-    const st = textTex(768, 128, (x, w, h) => { x.fillStyle = Z.color; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 50); x.fill(); x.lineWidth = 7; x.strokeStyle = '#fffaf0'; x.stroke(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = `900 74px ${FONT}`; x.fillText(Z.name, 54, 68); x.font = `700 38px ${FONT}`; x.globalAlpha = .92; x.textAlign = 'right'; x.fillText(Z.en, w - 52, 70); });
+    const st = textTex(768, 128, (x, w, h) => { x.fillStyle = Z.color; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 50); x.fill(); x.lineWidth = 7; x.strokeStyle = '#fffaf0'; x.stroke(); x.fillStyle = '#fff'; x.textBaseline = 'middle'; x.font = `900 74px ${FONT}`; x.fillText(Z.name, 54, 68); x.font = `700 38px ${FONT}`; x.globalAlpha = .92; x.textAlign = 'right'; if (!EN) x.fillText(Z.en, w - 52, 70); });
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(3.3, .55), new THREE.MeshBasicMaterial({ map: st, transparent: true, side: THREE.FrontSide })); sg.position.set(0, prod ? 2.08 : 2.54, prod ? -.46 : .1); const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z = prod ? -.54 : .06; g.add(sg, sb);
     store.add(g); const fx = { x: cx, z: cz, parts: [g] }; fixtures.push(fx);
     phys.box(cx, cz, FW / 2 + .1, .58);

@@ -1,3 +1,4 @@
+import './i18n.js';
 import { S, load, hasSave, reset, flush } from './state.js';
 import { createWorld } from './world.js';
 import { ui, initUI, title } from './ui.js';
